@@ -121,3 +121,16 @@ export const CloseIcon = (p: P) => (
     <line x1="6" y1="6" x2="18" y2="18" />
   </Svg>
 );
+export const BagIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 7h12l1 13H5L6 7Z" />
+    <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+  </Svg>
+);
+export const ImageIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-4.5-4.5L5 21" />
+  </Svg>
+);

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarIcon, ChartIcon, HomeIcon, UserIcon } from "./icons";
+import { BagIcon, CalendarIcon, ChartIcon, HomeIcon, UserIcon } from "./icons";
 import { LogoMark } from "./ui";
 import { getSession } from "@/lib/auth";
 
 const NAV = [
   { key: "inicio", href: "/", label: "Início", Icon: HomeIcon },
   { key: "agenda", href: "/meus-agendamentos", label: "Agenda", Icon: CalendarIcon },
+  { key: "produtos", href: "/produtos", label: "Produtos", Icon: BagIcon },
   { key: "perfil", href: "/perfil", label: "Perfil", Icon: UserIcon },
 ] as const;
 type NavKey = (typeof NAV)[number]["key"];

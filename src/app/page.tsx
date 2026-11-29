@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/ui";
 import { BottomNav, MobileShell } from "@/components/shell";
 import { PlusIcon } from "@/components/icons";
+import { ProductCard } from "@/components/product-card";
 import { getSession, getShop } from "@/lib/auth";
 import { firstName, formatDuration, formatPrice } from "@/lib/format";
 import { formatTime, shortDate, ymdInTz } from "@/lib/time";
@@ -29,7 +30,7 @@ async function HomeContent() {
   ]);
   const tz = shop.timezone;
 
-  const [{ data: services }, nextAppt] = await Promise.all([
+  const [{ data: services }, nextAppt, { data: products }] = await Promise.all([
     supabase
       .from("services")
       .select("id, name, duration_minutes, price_cents")
@@ -48,6 +49,14 @@ async function HomeContent() {
           .maybeSingle()
           .then((r) => r.data)
       : Promise.resolve(null),
+    supabase
+      .from("products")
+      .select("id, name, description, category, price_cents, image_path, in_stock")
+      .eq("active", true)
+      .eq("in_stock", true)
+      .order("sort_order")
+      .order("name")
+      .limit(4),
   ]);
 
   return (
@@ -176,6 +185,22 @@ async function HomeContent() {
           )}
         </section>
       </div>
+
+      {!!products?.length && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display m-0 text-[26px]">PRODUTOS</h2>
+            <Link href="/produtos" className="text-[13px] font-semibold text-brand">
+              Ver vitrine
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} shopPhone={shop.phone} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <Link href="/agendar" className="btn-primary mt-auto lg:hidden">
         <PlusIcon size={20} />

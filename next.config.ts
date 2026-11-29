@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  experimental: {
+    // fotos de produtos (ja chegam reduzidas pelo navegador; margem para fotos grandes)
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   poweredByHeader: false,
   async headers() {
     return [

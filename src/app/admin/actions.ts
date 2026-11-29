@@ -242,3 +242,70 @@ export async function setRole(formData: FormData) {
   if (error) back(ret, { erro: "Não foi possível alterar o papel." });
   back(ret, { ok: "Papel atualizado." });
 }
+
+// ---------------- Produtos ----------------
+const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+export async function saveProduct(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/produtos";
+  const id = str(formData, "id");
+  const reopen = id ? `${ret}?editar=${id}` : `${ret}?novo=1`;
+  const name = str(formData, "name");
+  const price = parsePriceToCents(str(formData, "price"));
+  if (!name || !Number.isFinite(price) || price < 0) back(reopen, { erro: "Preencha nome e preço." });
+
+  const row = {
+    name: name.slice(0, 120),
+    description: str(formData, "description").slice(0, 600) || null,
+    category: str(formData, "category").slice(0, 60) || null,
+    price_cents: price,
+    in_stock: formData.get("in_stock") === "on",
+    active: formData.get("active") === "on",
+    sort_order: Number(str(formData, "sort_order")) || 0,
+  };
+
+  let productId = id;
+  let oldImage: string | null = null;
+  if (id) {
+    const { data: cur } = await supabase.from("products").select("image_path").eq("id", id).maybeSingle();
+    oldImage = cur?.image_path ?? null;
+    const { error } = await supabase.from("products").update(row).eq("id", id);
+    if (error) back(reopen, { erro: "Não foi possível salvar o produto." });
+  } else {
+    const { data, error } = await supabase.from("products").insert(row).select("id").single();
+    if (error || !data) back(reopen, { erro: "Não foi possível salvar o produto." });
+    productId = data!.id;
+  }
+
+  const file = formData.get("image");
+  const removeImage = formData.get("remove_image") === "on";
+  if (file instanceof File && file.size > 0) {
+    const ext = IMAGE_TYPES[file.type];
+    const again = `${ret}?editar=${productId}`;
+    if (!ext) back(again, { erro: "Foto precisa ser JPG, PNG ou WEBP. O produto foi salvo sem trocar a foto." });
+    if (file.size > 4 * 1024 * 1024) back(again, { erro: "Foto muito grande (máx. 4 MB). O produto foi salvo sem trocar a foto." });
+    const path = `${productId}/${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from("products")
+      .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+    if (upErr) back(again, { erro: "Não foi possível enviar a foto. O produto foi salvo sem ela." });
+    await supabase.from("products").update({ image_path: path }).eq("id", productId);
+    if (oldImage) await supabase.storage.from("products").remove([oldImage]);
+  } else if (removeImage && oldImage) {
+    await supabase.from("products").update({ image_path: null }).eq("id", productId);
+    await supabase.storage.from("products").remove([oldImage]);
+  }
+
+  back(ret, { ok: "Produto salvo." });
+}
+
+export async function deleteProduct(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(formData, "id");
+  const { data: cur } = await supabase.from("products").select("image_path").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) back("/admin/produtos", { erro: "Não foi possível excluir o produto." });
+  if (cur?.image_path) await supabase.storage.from("products").remove([cur.image_path]);
+  back("/admin/produtos", { ok: "Produto excluído." });
+}

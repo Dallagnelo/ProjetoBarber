@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, ChartIcon, SettingsIcon, UsersIcon } from "@/components/icons";
+import { BagIcon, CalendarIcon, ChartIcon, SettingsIcon, UsersIcon } from "@/components/icons";
 
 const items = [
   { href: "/admin", label: "Agenda", Icon: CalendarIcon },
   { href: "/admin/clientes", label: "Clientes", Icon: UsersIcon },
   { href: "/admin/faturamento", label: "Faturamento", Icon: ChartIcon },
+  { href: "/admin/produtos", label: "Produtos", Icon: BagIcon },
   { href: "/admin/cadastros", label: "Cadastros", Icon: SettingsIcon },
 ];
 
