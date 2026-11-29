@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
-import { deleteProduct, saveProduct } from "../actions";
+import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../actions";
 import { ImageInput } from "./image-input";
 
 export default function ProdutosAdminPage({ searchParams }: PageProps<"/admin/produtos">) {
@@ -22,19 +22,21 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
   const { supabase } = await requireAdmin();
-  const { data: products } = await supabase
-    .from("products")
-    .select("*")
-    .order("sort_order")
-    .order("name");
+  const [{ data: products }, { data: cats }] = await Promise.all([
+    supabase.from("products").select("*").order("sort_order").order("name"),
+    supabase.from("product_categories").select("*").order("sort_order").order("name"),
+  ]);
+  const categories = cats ?? [];
+  const tab = one("aba") === "categorias" ? "categorias" : "produtos";
+  const catName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? null;
 
   const editId = one("editar");
   const isNew = one("novo") === "1";
-  const editing = products?.find((p) => p.id === editId) ?? null;
-  const modalOpen = isNew || !!editing;
+  const editing = tab === "produtos" ? (products?.find((p) => p.id === editId) ?? null) : null;
+  const editingCat = tab === "categorias" ? (categories.find((c) => c.id === editId) ?? null) : null;
+  const modalOpen = isNew || !!editing || !!editingCat;
   const err = one("erro");
   const ok = one("ok");
-  const categories = [...new Set((products ?? []).map((p) => p.category).filter((c): c is string => !!c))].sort();
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
@@ -47,17 +49,50 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
           <Link href="/produtos" className="btn-ghost">
             Ver vitrine
           </Link>
-          <Link href="/admin/produtos?novo=1" scroll={false} className="btn-primary-sm">
+          <Link
+            href={tab === "categorias" ? "/admin/produtos?aba=categorias&novo=1" : "/admin/produtos?novo=1"}
+            scroll={false}
+            className="btn-primary-sm"
+          >
             <PlusIcon size={18} />
-            Novo produto
+            {tab === "categorias" ? "Nova categoria" : "Novo produto"}
           </Link>
         </div>
       </header>
 
+      <div role="tablist" className="flex gap-1 self-start rounded-xl bg-card p-1">
+        {(
+          [
+            ["produtos", "Produtos", "/admin/produtos"],
+            ["categorias", "Categorias", "/admin/produtos?aba=categorias"],
+          ] as const
+        ).map(([key, label, href]) => (
+          <Link
+            key={key}
+            role="tab"
+            aria-selected={tab === key}
+            href={href}
+            className={`flex h-9 items-center rounded-[9px] px-3.5 text-[13px] ${
+              tab === key ? "bg-brand font-bold text-ink" : "font-semibold text-muted"
+            }`}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+
       {err && !modalOpen && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
 
-      {!products?.length ? (
+      {tab === "categorias" ? (
+        <CategoriesTab
+          categories={categories}
+          products={products ?? []}
+          editing={editingCat}
+          isNew={isNew}
+          error={err}
+        />
+      ) : !products?.length ? (
         <section className="card flex flex-col items-start gap-3 rounded-[20px] p-6">
           <b className="text-lg">Sua vitrine está vazia</b>
           <p className="text-sm text-muted">
@@ -90,7 +125,10 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <b className="truncate text-[15px]">{p.name}</b>
-                  <span className="truncate text-xs text-muted">{p.category ?? "Sem categoria"}</span>
+                  <span className="truncate text-xs text-muted">
+                    {catName(p.category_id) ?? "Sem categoria"}
+                    {p.category_id && !categories.find((c) => c.id === p.category_id)?.visible && " (oculta)"}
+                  </span>
                   <span className="text-sm font-bold text-brand">{formatPrice(p.price_cents)}</span>
                 </span>
                 <span className="flex flex-col items-end gap-1">
@@ -112,7 +150,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
         </div>
       )}
 
-      {modalOpen && (
+      {tab === "produtos" && modalOpen && (
         <Modal
           title={editing ? "EDITAR PRODUTO" : "NOVO PRODUTO"}
           eyebrow="VITRINE"
@@ -153,19 +191,15 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
                 />
               </Field>
               <Field label="Categoria">
-                <input
-                  name="category"
-                  list="categorias"
-                  defaultValue={editing?.category ?? ""}
-                  placeholder="Cabelo, Barba..."
-                  maxLength={60}
-                  className="field"
-                />
-                <datalist id="categorias">
+                <select name="category_id" defaultValue={editing?.category_id ?? ""} className="field">
+                  <option value="">Sem categoria</option>
                   {categories.map((c) => (
-                    <option key={c} value={c} />
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.visible ? "" : " (oculta)"}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </Field>
             </div>
             <Field label="Ordem na vitrine">
@@ -217,5 +251,144 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="text-[13px] font-semibold text-muted">{label}</span>
       {children}
     </label>
+  );
+}
+
+type Category = { id: string; name: string; visible: boolean; sort_order: number };
+type ProductLite = { id: string; name: string; category_id: string | null; image_path: string | null };
+
+function CategoriesTab({
+  categories,
+  products,
+  editing,
+  isNew,
+  error,
+}: {
+  categories: Category[];
+  products: ProductLite[];
+  editing: Category | null;
+  isNew: boolean;
+  error?: string;
+}) {
+  const count = (id: string) => products.filter((p) => p.category_id === id).length;
+  return (
+    <>
+      {!categories.length ? (
+        <section className="card flex flex-col items-start gap-3 rounded-[20px] p-6">
+          <b className="text-lg">Nenhuma categoria ainda</b>
+          <p className="text-sm text-muted">
+            Crie categorias como Cabelo, Barba ou Kits. Você escolhe quais aparecem na vitrine e quais produtos ficam
+            em cada uma.
+          </p>
+          <Link href="/admin/produtos?aba=categorias&novo=1" scroll={false} className="btn-primary-sm">
+            <PlusIcon size={18} />
+            Criar primeira categoria
+          </Link>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {categories.map((c) => (
+            <Link
+              key={c.id}
+              href={`/admin/produtos?aba=categorias&editar=${c.id}`}
+              scroll={false}
+              className="card flex items-center gap-3.5 p-4 hover:border-line-2"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <b className="truncate text-[15px]">{c.name}</b>
+                <span className="text-xs text-muted">
+                  {count(c.id) === 1 ? "1 produto" : `${count(c.id)} produtos`}
+                </span>
+              </span>
+              {c.visible ? (
+                <span className="rounded-full bg-ok-tint px-2 py-0.5 text-[11px] font-semibold text-ok">Na vitrine</span>
+              ) : (
+                <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-semibold text-muted">Oculta</span>
+              )}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {(isNew || editing) && (
+        <Modal
+          title={editing ? "EDITAR CATEGORIA" : "NOVA CATEGORIA"}
+          eyebrow="VITRINE"
+          closeHref="/admin/produtos?aba=categorias"
+          error={error}
+        >
+          <form action={saveCategory} className="flex flex-col gap-3">
+            {editing && <input type="hidden" name="id" value={editing.id} />}
+            <Field label="Nome">
+              <input
+                name="name"
+                defaultValue={editing?.name}
+                required
+                maxLength={60}
+                placeholder="Cabelo, Barba, Kits..."
+                className="field"
+              />
+            </Field>
+            <Field label="Ordem na vitrine">
+              <input name="sort_order" type="number" defaultValue={editing?.sort_order ?? 0} className="field" />
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="visible"
+                defaultChecked={editing?.visible ?? true}
+                className="h-4 w-4 accent-[#FFC700]"
+              />
+              Mostrar na vitrine
+            </label>
+            <p className="-mt-1 text-xs text-muted">Com a categoria oculta, os produtos dela também saem da vitrine.</p>
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1.5 text-[13px] font-semibold text-muted">Produtos desta categoria</legend>
+              {!products.length && <p className="text-sm text-muted">Nenhum produto cadastrado ainda.</p>}
+              <div className="flex max-h-64 flex-col overflow-y-auto rounded-xl border border-line">
+                {products.map((p) => {
+                  const other = p.category_id && p.category_id !== editing?.id
+                    ? categories.find((c) => c.id === p.category_id)?.name
+                    : null;
+                  return (
+                    <label
+                      key={p.id}
+                      className="flex items-center gap-3 border-b border-line px-3 py-2.5 text-sm last:border-0 hover:bg-card"
+                    >
+                      <input
+                        type="checkbox"
+                        name="products"
+                        value={p.id}
+                        defaultChecked={!!editing && p.category_id === editing.id}
+                        className="h-4 w-4 accent-[#FFC700]"
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-semibold">{p.name}</span>
+                        {other && <span className="text-xs text-muted">Hoje em: {other} (será movido)</span>}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <SubmitButton className="btn-primary-sm mt-1" pendingText="Salvando...">
+              Salvar categoria
+            </SubmitButton>
+          </form>
+          {editing && (
+            <form action={deleteCategory} className="flex">
+              <input type="hidden" name="id" value={editing.id} />
+              <SubmitButton
+                className="btn-ghost w-full text-bad"
+                pendingText="Excluindo..."
+                confirm={`Excluir a categoria ${editing.name}? Os produtos dela continuam cadastrados, sem categoria.`}
+              >
+                Excluir categoria
+              </SubmitButton>
+            </form>
+          )}
+        </Modal>
+      )}
+    </>
   );
 }

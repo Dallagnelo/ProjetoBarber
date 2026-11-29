@@ -258,7 +258,7 @@ export async function saveProduct(formData: FormData) {
   const row = {
     name: name.slice(0, 120),
     description: str(formData, "description").slice(0, 600) || null,
-    category: str(formData, "category").slice(0, 60) || null,
+    category_id: str(formData, "category_id") || null,
     price_cents: price,
     in_stock: formData.get("in_stock") === "on",
     active: formData.get("active") === "on",
@@ -308,4 +308,57 @@ export async function deleteProduct(formData: FormData) {
   if (error) back("/admin/produtos", { erro: "Não foi possível excluir o produto." });
   if (cur?.image_path) await supabase.storage.from("products").remove([cur.image_path]);
   back("/admin/produtos", { ok: "Produto excluído." });
+}
+
+// ---------------- Categorias de produtos ----------------
+export async function saveCategory(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/produtos?aba=categorias";
+  const id = str(formData, "id");
+  const reopen = id ? `${ret}&editar=${id}` : `${ret}&novo=1`;
+  const name = str(formData, "name").slice(0, 60);
+  if (!name) back(reopen, { erro: "Informe o nome da categoria." });
+  const row = {
+    name,
+    visible: formData.get("visible") === "on",
+    sort_order: Number(str(formData, "sort_order")) || 0,
+  };
+
+  let categoryId = id;
+  if (id) {
+    const { error } = await supabase.from("product_categories").update(row).eq("id", id);
+    if (error) back(reopen, { erro: error.code === "23505" ? "Já existe uma categoria com esse nome." : "Não foi possível salvar." });
+  } else {
+    const { data, error } = await supabase.from("product_categories").insert(row).select("id").single();
+    if (error || !data)
+      back(reopen, { erro: error?.code === "23505" ? "Já existe uma categoria com esse nome." : "Não foi possível salvar." });
+    categoryId = data!.id;
+  }
+
+  // produtos escolhidos entram na categoria; os que foram desmarcados saem
+  const chosen = formData
+    .getAll("products")
+    .map(String)
+    .filter((v) => /^[0-9a-f-]{36}$/i.test(v));
+  const { error: outErr } = chosen.length
+    ? await supabase
+        .from("products")
+        .update({ category_id: null })
+        .eq("category_id", categoryId)
+        .not("id", "in", `(${chosen.join(",")})`)
+    : await supabase.from("products").update({ category_id: null }).eq("category_id", categoryId);
+  const { error: inErr } = chosen.length
+    ? await supabase.from("products").update({ category_id: categoryId }).in("id", chosen)
+    : { error: null };
+  if (outErr || inErr) back(ret, { erro: "Categoria salva, mas não foi possível atualizar os produtos dela." });
+
+  back(ret, { ok: "Categoria salva." });
+}
+
+export async function deleteCategory(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/produtos?aba=categorias";
+  const { error } = await supabase.from("product_categories").delete().eq("id", str(formData, "id"));
+  if (error) back(ret, { erro: "Não foi possível excluir a categoria." });
+  back(ret, { ok: "Categoria excluída. Os produtos dela ficaram sem categoria." });
 }

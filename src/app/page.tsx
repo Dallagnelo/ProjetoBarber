@@ -51,7 +51,7 @@ async function HomeContent() {
       : Promise.resolve(null),
     supabase
       .from("products")
-      .select("id, name, description, category, price_cents, image_path, in_stock")
+      .select("id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)")
       .eq("active", true)
       .eq("in_stock", true)
       .order("sort_order")
@@ -196,7 +196,11 @@ async function HomeContent() {
           </div>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} shopPhone={shop.phone} />
+              <ProductCard
+                key={p.id}
+                product={{ ...p, category: p.product_categories?.name ?? null }}
+                shopPhone={shop.phone}
+              />
             ))}
           </div>
         </section>

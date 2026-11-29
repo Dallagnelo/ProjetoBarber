@@ -93,7 +93,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
 
       {tab === "servicos" && (
         <div className="flex flex-wrap items-start gap-5">
-          <section className="card min-w-0 flex-[999_1_520px] overflow-x-auto rounded-[20px]">
+          <section className="card min-w-0 flex-1 overflow-x-auto rounded-[20px]">
             <table className="w-full min-w-[560px] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
@@ -150,56 +150,12 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
             </table>
           </section>
           {modalOpen && <ServiceForm service={services?.find((s) => s.id === editId) ?? null} error={err} />}
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
-              <section className="card flex flex-col gap-3 rounded-[20px] p-5">
-                <b className="text-[15px]">Horário de funcionamento</b>
-                {summarizeHours(hours ?? []).map((h) => (
-                  <div key={h.d} className="flex justify-between gap-3 text-sm">
-                    <span className="text-muted">{h.d}</span>
-                    <b className="text-right">{h.t}</b>
-                  </div>
-                ))}
-                <Link href="/admin/cadastros?aba=horarios" className="btn-ghost mt-1">
-                  Alterar horários
-                </Link>
-              </section>
-              <section className="card flex flex-col gap-3 rounded-[20px] p-5">
-                <div className="flex items-center justify-between">
-                  <b className="text-[15px]">Próximas folgas</b>
-                  <Link
-                    href="/admin/cadastros?aba=folgas&novo=1"
-                    aria-label="Adicionar folga"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-ink"
-                  >
-                    <PlusIcon size={16} />
-                  </Link>
-                </div>
-                {!offs?.length && <p className="text-sm text-muted">Nenhuma folga marcada.</p>}
-                {offs?.slice(0, 4).map((o) => {
-                  const b = barbers?.find((x) => x.id === o.barber_id);
-                  const sd = ymdInTz(new Date(o.starts_at), tz);
-                  const ed = ymdInTz(new Date(new Date(o.ends_at).getTime() - 1), tz);
-                  return (
-                    <div key={o.id} className="flex items-center gap-3">
-                      <Avatar name={b?.name ?? "?"} size={36} />
-                      <div className="flex min-w-0 flex-col">
-                        <b className="text-sm">{b?.name}</b>
-                        <span className="truncate text-xs text-muted">
-                          {sd === ed ? longDate(sd) : `${longDate(sd)} a ${longDate(ed)}`}
-                          {o.reason ? ` · ${o.reason}` : ""}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-            </div>
         </div>
       )}
 
       {tab === "barbeiros" && (
         <div className="flex flex-wrap items-start gap-5">
-          <section className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
+          <section className="flex min-w-0 flex-1 flex-col gap-3">
             {!barbers?.length && <p className="card p-5 text-muted">Nenhum barbeiro ainda.</p>}
             {barbers?.map((b) => {
               const own = (links ?? []).filter((l) => l.barber_id === b.id);

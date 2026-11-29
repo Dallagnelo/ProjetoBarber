@@ -7,7 +7,7 @@ const items=[['Pomada Matte','Fixação forte, efeito seco. 120 g.','39,90','Cab
 for (const [n,d,pr,cat,photo,stock] of items){
   await a.click('a:has-text("Novo produto")');await a.waitForSelector('[role=dialog] input[name=name]');
   if(photo){await a.setInputFiles('input[name=image]',process.env.E2E_IMAGE || 'e2e-screens/pomada.jpg');await a.waitForSelector('img[alt="Prévia da foto"]');await a.waitForTimeout(300);}
-  await a.fill('input[name=name]',n);await a.fill('textarea[name=description]',d);await a.fill('input[name=price]',pr);await a.fill('input[name=category]',cat);
+  await a.fill('input[name=name]',n);await a.fill('textarea[name=description]',d);await a.fill('input[name=price]',pr);
   if(!stock) await a.uncheck('input[name=in_stock]');
   if(n.startsWith('Óleo')) await a.screenshot({path:'e2e-screens/p-modal.png'});
   await a.click('button:has-text("Salvar produto")');await a.waitForURL(/ok=/);console.log('saved',n,decodeURIComponent(a.url().split('?')[1]));

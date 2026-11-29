@@ -174,10 +174,36 @@ export type Database = {
           },
         ];
       };
+      product_categories: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          visible: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          visible?: boolean;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          visible?: boolean;
+        };
+        Relationships: [];
+      };
       products: {
         Row: {
           active: boolean;
           category: string | null;
+          category_id: string | null;
           created_at: string;
           description: string | null;
           id: string;
@@ -191,6 +217,7 @@ export type Database = {
         Insert: {
           active?: boolean;
           category?: string | null;
+          category_id?: string | null;
           created_at?: string;
           description?: string | null;
           id?: string;
@@ -203,6 +230,7 @@ export type Database = {
         Update: {
           active?: boolean;
           category?: string | null;
+          category_id?: string | null;
           created_at?: string;
           description?: string | null;
           id?: string;
@@ -212,7 +240,15 @@ export type Database = {
           price_cents?: number;
           sort_order?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "product_categories";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {

@@ -19,16 +19,20 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
   const params = await searchParams;
   const cat = typeof params.categoria === "string" ? params.categoria : null;
   const [{ supabase }, shop] = await Promise.all([getSession(), getShop()]);
-  const { data } = await supabase
-    .from("products")
-    .select("id, name, description, category, price_cents, image_path, in_stock")
-    .eq("active", true)
-    .order("in_stock", { ascending: false })
-    .order("sort_order")
-    .order("name");
-  const all = data ?? [];
-  const categories = [...new Set(all.map((p) => p.category).filter((c): c is string => !!c))].sort();
-  const list = cat ? all.filter((p) => p.category === cat) : all;
+  const [{ data }, { data: cats }] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)")
+      .eq("active", true)
+      .order("in_stock", { ascending: false })
+      .order("sort_order")
+      .order("name"),
+    // so vem as categorias visiveis (regra do banco)
+    supabase.from("product_categories").select("id, name").order("sort_order").order("name"),
+  ]);
+  const all = (data ?? []).map((p) => ({ ...p, category: p.product_categories?.name ?? null }));
+  const categories = (cats ?? []).filter((c) => all.some((p) => p.category_id === c.id));
+  const list = cat ? all.filter((p) => p.category_id === cat) : all;
 
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
@@ -40,18 +44,18 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
         </p>
       </header>
 
-      {categories.length > 1 && (
+      {categories.length > 0 && (
         <nav aria-label="Categorias" className="-mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-          {[null, ...categories].map((c) => (
+          {[{ id: null, name: "Todos" }, ...categories].map((c) => (
             <Link
-              key={c ?? "todos"}
-              href={c ? `/produtos?categoria=${encodeURIComponent(c)}` : "/produtos"}
-              aria-current={cat === c ? "page" : undefined}
+              key={c.id ?? "todos"}
+              href={c.id ? `/produtos?categoria=${c.id}` : "/produtos"}
+              aria-current={cat === c.id ? "page" : undefined}
               className={`flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] ${
-                cat === c ? "bg-brand font-bold text-ink" : "border border-line bg-card font-semibold text-muted"
+                cat === c.id ? "bg-brand font-bold text-ink" : "border border-line bg-card font-semibold text-muted"
               }`}
             >
-              {c ?? "Todos"}
+              {c.name}
             </Link>
           ))}
         </nav>
