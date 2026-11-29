@@ -31,8 +31,7 @@ export async function setAppointmentStatus(formData: FormData) {
 }
 
 export async function createWalkIn(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const shop = await getShop();
+  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
   const ymd = str(formData, "date");
   const time = str(formData, "time");
   const ret = `/admin?data=${ymd}`;
@@ -158,8 +157,7 @@ export async function saveWorkingHours(formData: FormData) {
 // ---------------- Folgas ----------------
 
 export async function addTimeOff(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const shop = await getShop();
+  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
   const ret = "/admin/cadastros?aba=folgas";
   const from = str(formData, "from");
   const to = str(formData, "to") || from;

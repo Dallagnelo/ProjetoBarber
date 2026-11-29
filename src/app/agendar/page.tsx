@@ -20,8 +20,7 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
   const qs = new URLSearchParams(
     Object.entries(params).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
   ).toString();
-  const { supabase, userId } = await requireUser(`/agendar${qs ? `?${qs}` : ""}`);
-  const shop = await getShop();
+  const [{ supabase, userId }, shop] = await Promise.all([requireUser(`/agendar${qs ? `?${qs}` : ""}`), getShop()]);
 
   const [{ data: services }, { data: barbers }, { data: links }, { data: hours }] = await Promise.all([
     supabase

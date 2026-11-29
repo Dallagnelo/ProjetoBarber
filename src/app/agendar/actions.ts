@@ -14,8 +14,7 @@ export type BookingInput = {
 };
 
 export async function createBooking(input: BookingInput): Promise<{ error: string }> {
-  const { supabase, userId, profile } = await requireUser("/agendar");
-  const shop = await getShop();
+  const [{ supabase, userId, profile }, shop] = await Promise.all([requireUser("/agendar"), getShop()]);
   const tz = shop.timezone;
 
   const start = new Date(input.startsAt);

@@ -27,8 +27,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
   const tab: Tab = (TABS.find(([k]) => k === one("aba"))?.[0] ?? "servicos") as Tab;
-  const { supabase } = await requireAdmin();
-  const shop = await getShop();
+  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
   const tz = shop.timezone;
 
   const [{ data: services }, { data: barbers }, { data: links }, { data: hours }, { data: offs }, { data: people }] =

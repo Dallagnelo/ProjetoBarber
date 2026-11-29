@@ -8,8 +8,7 @@ import { setRole } from "../actions";
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
-  const { supabase, userId } = await requireAdmin();
-  const shop = await getShop();
+  const [{ supabase, userId }, shop] = await Promise.all([requireAdmin(), getShop()]);
 
   const [{ data: people }, { data: appts }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, phone, role, created_at").order("full_name"),

@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "./supabase/server";
 
-export async function getSession() {
+// cache: varias partes da mesma tela pedem a sessao, mas o banco e consultado uma vez so
+export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub as string | undefined;
@@ -12,7 +14,7 @@ export async function getSession() {
     .eq("id", userId)
     .single();
   return { supabase, userId, profile };
-}
+});
 
 export async function requireUser(next: string) {
   const s = await getSession();
@@ -32,7 +34,7 @@ export async function requireAdmin() {
   return s;
 }
 
-export async function getShop() {
+export const getShop = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.from("shop_settings").select("*").single();
   return (
@@ -48,4 +50,4 @@ export async function getShop() {
       updated_at: "",
     }
   );
-}
+});

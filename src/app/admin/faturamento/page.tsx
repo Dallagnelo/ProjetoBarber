@@ -7,8 +7,7 @@ import { buckets, loadAppointments, periodRange, previousRange, ymdOf, type Peri
 export default async function FaturamentoPage({ searchParams }: PageProps<"/admin/faturamento">) {
   const params = await searchParams;
   const period: Period = params.periodo === "semana" || params.periodo === "ano" ? params.periodo : "mes";
-  const { supabase } = await requireAdmin();
-  const shop = await getShop();
+  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
   const tz = shop.timezone;
   const today = ymdInTz(new Date(), tz);
   const range = periodRange(period, today);

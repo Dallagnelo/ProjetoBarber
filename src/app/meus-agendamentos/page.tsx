@@ -40,8 +40,7 @@ async function Content({
   const ok = typeof params.ok === "string" ? OK_MSG[params.ok] : undefined;
   const erro = typeof params.erro === "string" ? params.erro : undefined;
 
-  const { supabase, userId } = await requireUser("/meus-agendamentos");
-  const shop = await getShop();
+  const [{ supabase, userId }, shop] = await Promise.all([requireUser("/meus-agendamentos"), getShop()]);
   const tz = shop.timezone;
   const nowIso = new Date().toISOString();
 
@@ -52,25 +51,22 @@ async function Content({
     )
     .eq("client_id", userId);
 
-  const { data: list } =
+  const [{ data: list }, { data: last }] = await Promise.all([
     tab === "proximos"
-      ? await base
-          .eq("status", "scheduled")
-          .gte("starts_at", nowIso)
-          .order("starts_at")
-      : await base
+      ? base.eq("status", "scheduled").gte("starts_at", nowIso).order("starts_at")
+      : base
           .or(`status.neq.scheduled,starts_at.lt.${nowIso}`)
           .order("starts_at", { ascending: false })
-          .limit(30);
-
-  const { data: last } = await supabase
-    .from("appointments")
-    .select("service_id, barber_id, services(name), barbers(name)")
-    .eq("client_id", userId)
-    .in("status", ["completed", "scheduled"])
-    .order("starts_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+          .limit(30),
+    supabase
+      .from("appointments")
+      .select("service_id, barber_id, services(name), barbers(name)")
+      .eq("client_id", userId)
+      .in("status", ["completed", "scheduled"])
+      .order("starts_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   const cancelLimit = nowMs() + shop.min_cancel_hours * 3600000;
 

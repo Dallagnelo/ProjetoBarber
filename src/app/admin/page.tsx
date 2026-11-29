@@ -22,8 +22,7 @@ const PX_PER_MIN = 44 / 30;
 export default async function AgendaPage({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
-  const { supabase, profile } = await requireStaff();
-  const shop = await getShop();
+  const [{ supabase, profile }, shop] = await Promise.all([requireStaff(), getShop()]);
   const tz = shop.timezone;
   const today = ymdInTz(new Date(), tz);
   const ymd = isYmd(one("data")) ? one("data")! : today;
