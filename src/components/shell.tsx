@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BagIcon, CalendarIcon, ChartIcon, HomeIcon, UserIcon } from "./icons";
+import { BagIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
 import { LogoMark } from "./ui";
 import { getSession } from "@/lib/auth";
 
@@ -12,45 +12,53 @@ const NAV = [
 ] as const;
 type NavKey = (typeof NAV)[number]["key"];
 
-/** Navegacao inferior (celular) */
+/** Navegacao inferior (celular): 4 abas e botao central flutuante para agendar */
 export function BottomNav({ active }: { active: NavKey }) {
+  const tab = ({ key, href, label, Icon }: (typeof NAV)[number]) => (
+    <Link
+      key={key}
+      href={href}
+      aria-current={active === key ? "page" : undefined}
+      className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
+        active === key ? "font-bold text-brand" : "font-medium text-muted hover:text-bone"
+      }`}
+    >
+      {active === key && (
+        <span aria-hidden="true" className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand" />
+      )}
+      <Icon />
+      {label}
+    </Link>
+  );
   return (
     <nav
       aria-label="Navegação principal"
-      className="sticky bottom-0 flex h-[76px] items-center justify-around border-t border-line bg-ink-2 pb-2 lg:hidden"
+      className="sticky bottom-0 z-30 border-t border-line bg-ink-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      {NAV.map(({ key, href, label, Icon }) => (
-        <Link
-          key={key}
-          href={href}
-          aria-current={active === key ? "page" : undefined}
-          className={`flex min-w-16 flex-col items-center gap-1 text-[11px] ${
-            active === key ? "font-bold text-brand" : "font-medium text-muted"
-          }`}
-        >
-          <Icon />
-          {label}
-        </Link>
-      ))}
-      <Suspense fallback={null}>
-        <StaffLink variant="bottom" />
-      </Suspense>
+      <div className="grid h-[68px] grid-cols-5 items-stretch">
+        {NAV.slice(0, 2).map(tab)}
+        <div className="relative flex justify-center">
+          <Link
+            href="/agendar"
+            aria-label="Agendar horário"
+            className="absolute -top-7 flex flex-col items-center gap-1.5"
+          >
+            <span className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-brand text-ink shadow-[0_8px_24px_rgba(255,199,0,0.35)] ring-[5px] ring-ink transition-transform active:scale-95">
+              <PlusIcon size={28} strokeWidth={2.8} />
+            </span>
+            <span className="text-[11px] font-bold text-brand">Agendar</span>
+          </Link>
+        </div>
+        {NAV.slice(2).map(tab)}
+      </div>
     </nav>
   );
 }
 
 /** Link para o painel, visivel so para admin e barbeiro */
-async function StaffLink({ variant }: { variant: "top" | "bottom" }) {
+async function StaffLink() {
   const { profile } = await getSession();
   if (!profile || profile.role === "client") return null;
-  if (variant === "bottom") {
-    return (
-      <Link href="/admin" className="flex min-w-16 flex-col items-center gap-1 text-[11px] font-medium text-muted">
-        <ChartIcon />
-        Painel
-      </Link>
-    );
-  }
   return (
     <Link
       href="/admin"
@@ -86,7 +94,7 @@ export function TopNav({ active }: { active?: NavKey }) {
             </Link>
           ))}
           <Suspense fallback={null}>
-            <StaffLink variant="top" />
+            <StaffLink />
           </Suspense>
           <Link href="/agendar" className="btn-primary-sm ml-3">
             Agendar horário

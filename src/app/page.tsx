@@ -206,10 +206,6 @@ async function HomeContent() {
         </section>
       )}
 
-      <Link href="/agendar" className="btn-primary mt-auto lg:hidden">
-        <PlusIcon size={20} />
-        Agendar horário
-      </Link>
     </main>
   );
 }
