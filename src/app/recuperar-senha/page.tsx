@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Alert, MobileShell } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { MobileShell } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { requestReset } from "../login/actions";

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
-import { Alert, BottomNav, MobileShell, StatusPill } from "@/components/ui";
+import { Alert, StatusPill } from "@/components/ui";
+import { BottomNav, MobileShell } from "@/components/shell";
 import { CalendarIcon, NextIcon, RepeatIcon } from "@/components/icons";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";

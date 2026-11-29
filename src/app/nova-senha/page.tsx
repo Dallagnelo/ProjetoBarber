@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Alert, MobileShell } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { MobileShell } from "@/components/shell";
 import { SubmitButton } from "@/components/submit-button";
 import { updatePassword } from "../login/actions";
 

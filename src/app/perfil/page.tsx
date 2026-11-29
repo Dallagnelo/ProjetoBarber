@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
-import { Alert, Avatar, BottomNav, MobileShell } from "@/components/ui";
+import { Alert, Avatar } from "@/components/ui";
+import { BottomNav, MobileShell } from "@/components/shell";
 import { LogoutIcon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { updateProfile } from "./actions";

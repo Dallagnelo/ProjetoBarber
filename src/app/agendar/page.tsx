@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MobileShell } from "@/components/ui";
+import { MobileShell } from "@/components/shell";
 import { getShop, requireUser } from "@/lib/auth";
 import { addDays, ymdInTz } from "@/lib/time";
 import { BookingWizard } from "./wizard";

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BottomNav, LogoMark, MobileShell } from "@/components/ui";
+import { LogoMark } from "@/components/ui";
+import { BottomNav, MobileShell } from "@/components/shell";
 import { PlusIcon } from "@/components/icons";
 import { getSession, getShop } from "@/lib/auth";
 import { firstName, formatDuration, formatPrice } from "@/lib/format";
