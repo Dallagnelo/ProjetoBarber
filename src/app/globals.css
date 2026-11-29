@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0e0e0e;
+  --ink-2: #121212;
+  --card: #1a1a1a;
+  --line: #2a2a2a;
+  --line-2: #3a3a3a;
+  --bone: #f5f5f0;
+  --muted: #a3a3a3;
+  --faint: #6b6b6b;
+  --brand: #ffc700;
+  --brand-hover: #ffd84d;
+  --brand-tint: #1f1a05;
+  --ok: #3dd68c;
+  --ok-tint: #10291d;
+  --bad: #ff6b5e;
+  --bad-tint: #2c1311;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-bone: var(--bone);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bebas);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.font-display {
+  font-family: var(--font-bebas), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+@layer components {
+  .btn-primary {
+    @apply flex h-14 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-[17px] font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary-sm {
+    @apply flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply flex h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line-2 bg-transparent px-4 text-sm font-semibold text-bone transition-colors hover:border-muted disabled:opacity-40;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-card;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-card px-3.5 py-3 text-sm text-bone placeholder:text-faint focus:border-brand focus:outline-none;
+  }
+  .label {
+    @apply text-sm font-semibold;
+  }
+  .eyebrow {
+    @apply text-xs font-bold tracking-[1px];
+  }
 }

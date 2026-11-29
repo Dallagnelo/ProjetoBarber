@@ -1,0 +1,69 @@
+import { Suspense } from "react";
+import { MobileShell } from "@/components/ui";
+import { getShop, requireUser } from "@/lib/auth";
+import { addDays, ymdInTz } from "@/lib/time";
+import { BookingWizard } from "./wizard";
+
+export default function AgendarPage({ searchParams }: PageProps<"/agendar">) {
+  return (
+    <MobileShell>
+      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+        <AgendarContent searchParams={searchParams} />
+      </Suspense>
+    </MobileShell>
+  );
+}
+
+async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "searchParams">) {
+  const params = await searchParams;
+  const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
+  const qs = new URLSearchParams(
+    Object.entries(params).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
+  ).toString();
+  const { supabase, userId } = await requireUser(`/agendar${qs ? `?${qs}` : ""}`);
+  const shop = await getShop();
+
+  const [{ data: services }, { data: barbers }, { data: links }, { data: hours }] = await Promise.all([
+    supabase
+      .from("services")
+      .select("id, name, description, duration_minutes, price_cents")
+      .eq("active", true)
+      .order("sort_order")
+      .order("name"),
+    supabase.from("barbers").select("id, name, bio").eq("active", true).order("name"),
+    supabase.from("barber_services").select("barber_id, service_id"),
+    supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
+  ]);
+
+  // Remarcar: pre-seleciona servico e barbeiro do agendamento antigo
+  let reschedule: { id: string; serviceId: string; barberId: string } | null = null;
+  const remarcar = one("remarcar");
+  if (remarcar) {
+    const { data } = await supabase
+      .from("appointments")
+      .select("id, service_id, barber_id, status, client_id")
+      .eq("id", remarcar)
+      .maybeSingle();
+    if (data && data.client_id === userId && data.status === "scheduled") {
+      reschedule = { id: data.id, serviceId: data.service_id, barberId: data.barber_id };
+    }
+  }
+
+  const today = ymdInTz(new Date(), shop.timezone);
+
+  return (
+    <BookingWizard
+      services={services ?? []}
+      barbers={barbers ?? []}
+      links={links ?? []}
+      hours={hours ?? []}
+      tz={shop.timezone}
+      interval={shop.slot_interval_minutes}
+      minCancelHours={shop.min_cancel_hours}
+      days={Array.from({ length: Math.min(shop.max_days_ahead, 30) }, (_, i) => addDays(today, i))}
+      initialServiceId={reschedule?.serviceId ?? one("servico") ?? null}
+      initialBarberId={reschedule?.barberId ?? one("barbeiro") ?? null}
+      rescheduleId={reschedule?.id ?? null}
+    />
+  );
+}

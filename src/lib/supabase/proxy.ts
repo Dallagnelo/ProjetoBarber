@@ -29,7 +29,7 @@ export async function updateSession(request: NextRequest) {
   const userId = data?.claims?.sub;
 
   const path = request.nextUrl.pathname;
-  const isPrivate = path.startsWith("/admin") || path.startsWith("/meus-agendamentos");
+  const isPrivate = ["/admin", "/meus-agendamentos", "/agendar", "/perfil"].some((p) => path.startsWith(p));
 
   if (!userId && isPrivate) {
     const url = request.nextUrl.clone();

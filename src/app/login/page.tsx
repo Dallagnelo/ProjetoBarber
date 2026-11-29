@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Alert, LogoMark, MobileShell } from "@/components/ui";
+import { BackIcon } from "@/components/icons";
 import { signIn, signUp } from "./actions";
-
-const input = "w-full rounded-lg border border-current/20 bg-transparent px-3 py-2";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <Suspense>
-      <LoginForm searchParams={searchParams} />
-    </Suspense>
+    <MobileShell>
+      <Suspense>
+        <LoginForm searchParams={searchParams} />
+      </Suspense>
+    </MobileShell>
   );
 }
 
@@ -21,42 +23,75 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
   const aviso = get("aviso");
 
   return (
-    <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
-      <Link href="/" className="text-sm underline">
-        Voltar
-      </Link>
-      <h1 className="mb-6 mt-4 text-2xl font-bold">{cadastro ? "Criar conta" : "Entrar"}</h1>
+    <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7">
+      <div className="flex items-center gap-3">
+        <Link
+          href="/"
+          aria-label="Voltar"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card"
+        >
+          <BackIcon size={20} />
+        </Link>
+        <LogoMark size={36} />
+        <span className="font-display text-2xl tracking-[1px]">APPBARBER</span>
+      </div>
 
-      {erro && <p className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-600">{erro}</p>}
-      {aviso && <p className="mb-4 rounded-lg bg-green-500/10 p-3 text-sm text-green-700">{aviso}</p>}
+      <h1 className="font-display m-0 text-[44px] leading-[0.95]">
+        {cadastro ? (
+          <>
+            CRIE SUA
+            <br />
+            CONTA
+          </>
+        ) : (
+          <>
+            ENTRE PARA
+            <br />
+            AGENDAR
+          </>
+        )}
+      </h1>
+
+      {erro && <Alert kind="error">{erro}</Alert>}
+      {aviso && <Alert kind="ok">{aviso}</Alert>}
 
       <form action={cadastro ? signUp : signIn} className="flex flex-col gap-3">
         <input type="hidden" name="next" value={next} />
         {cadastro && (
           <>
-            <input name="full_name" placeholder="Nome completo" required className={input} />
-            <input name="phone" type="tel" placeholder="WhatsApp" className={input} />
+            <label className="flex flex-col gap-2">
+              <span className="label">Nome completo</span>
+              <input name="full_name" autoComplete="name" required className="field" />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="label">WhatsApp</span>
+              <input name="phone" type="tel" autoComplete="tel" placeholder="(11) 9 0000-0000" className="field" />
+            </label>
           </>
         )}
-        <input name="email" type="email" placeholder="E-mail" required className={input} />
-        <input
-          name="password"
-          type="password"
-          placeholder="Senha"
-          minLength={6}
-          required
-          className={input}
-        />
-        <button className="rounded-lg bg-foreground px-4 py-2 font-semibold text-background">
-          {cadastro ? "Criar conta" : "Entrar"}
-        </button>
+        <label className="flex flex-col gap-2">
+          <span className="label">E-mail</span>
+          <input name="email" type="email" autoComplete="email" required className="field" />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className="label">Senha</span>
+          <input
+            name="password"
+            type="password"
+            autoComplete={cadastro ? "new-password" : "current-password"}
+            minLength={6}
+            required
+            className="field"
+          />
+        </label>
+        <button className="btn-primary mt-2">{cadastro ? "Criar conta" : "Entrar"}</button>
       </form>
 
-      <p className="mt-6 text-sm">
+      <p className="text-center text-sm text-muted">
         {cadastro ? "Já tem conta? " : "Ainda não tem conta? "}
         <Link
           href={`/login?${cadastro ? "" : "modo=cadastro&"}next=${encodeURIComponent(next)}`}
-          className="underline"
+          className="font-semibold text-brand"
         >
           {cadastro ? "Entrar" : "Criar conta"}
         </Link>

@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Alert, Avatar, BottomNav, MobileShell } from "@/components/ui";
+import { LogoutIcon } from "@/components/icons";
+import { requireUser } from "@/lib/auth";
+import { updateProfile } from "./actions";
+
+export default function PerfilPage({ searchParams }: PageProps<"/perfil">) {
+  return (
+    <MobileShell>
+      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+      <BottomNav active="perfil" />
+    </MobileShell>
+  );
+}
+
+async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParams">) {
+  const params = await searchParams;
+  const { profile } = await requireUser("/perfil");
+  return (
+    <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7">
+      <h1 className="font-display m-0 text-[44px] leading-[0.95]">MEU PERFIL</h1>
+      {params.ok === "1" && <Alert kind="ok">Dados atualizados.</Alert>}
+      <div className="flex items-center gap-3.5">
+        <Avatar name={profile.full_name || "?"} active />
+        <div className="flex flex-col">
+          <b className="text-lg">{profile.full_name || "Sem nome"}</b>
+          <span className="text-[13px] text-muted">
+            {profile.role === "admin" ? "Administrador" : profile.role === "barber" ? "Barbeiro" : "Cliente"}
+          </span>
+        </div>
+      </div>
+
+      <form action={updateProfile} className="flex flex-col gap-3">
+        <label className="flex flex-col gap-2">
+          <span className="label">Nome</span>
+          <input name="full_name" defaultValue={profile.full_name} required className="field" />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className="label">WhatsApp</span>
+          <input name="phone" type="tel" defaultValue={profile.phone ?? ""} className="field" />
+        </label>
+        <button className="btn-primary-sm self-start">Salvar</button>
+      </form>
+
+      {profile.role !== "client" && (
+        <Link href="/admin" className="btn-ghost">
+          Abrir painel da barbearia
+        </Link>
+      )}
+
+      <form action="/auth/sair" method="post" className="mt-auto">
+        <button className="btn-ghost w-full text-bad">
+          <LogoutIcon size={18} />
+          Sair da conta
+        </button>
+      </form>
+    </main>
+  );
+}
