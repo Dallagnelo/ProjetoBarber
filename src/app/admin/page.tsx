@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/modal";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Avatar, StatusPill } from "@/components/ui";
 import { getShop, requireStaff } from "@/lib/auth";
@@ -124,7 +125,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
       <AgendaHeader ymd={ymd} view="dia" canCreate={profile.role === "admin"} />
 
-      {err && <Alert kind="error">{err}</Alert>}
+      {err && !showNew && !selected && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
@@ -265,14 +266,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
           )}
         </section>
 
-        {showNew ? (
-          <aside className="card flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[20px] p-5">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow text-brand">NOVO AGENDAMENTO</span>
-              <Link href={here} className="text-[13px] font-semibold text-muted">
-                Fechar
-              </Link>
-            </div>
+        {showNew && (
+          <Modal title="NOVO AGENDAMENTO" eyebrow="BALCÃO OU TELEFONE" closeHref={here} error={err}>
             <form action={createWalkIn} className="flex flex-col gap-3">
               <input type="hidden" name="date" value={ymd} />
               <Field label="Cliente">
@@ -307,18 +302,16 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               </Field>
               <SubmitButton className="btn-primary-sm mt-1">Salvar agendamento</SubmitButton>
             </form>
-          </aside>
-        ) : selected ? (
-          <aside
-            aria-label="Agendamento selecionado"
-            className="card flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[20px] p-5"
+          </Modal>
+        )}
+        {!showNew && selected && (
+          <Modal
+            title={selected.client_name.toUpperCase()}
+            eyebrow={<StatusPill status={selected.status} />}
+            closeHref={here}
+            error={err}
           >
-            <div className="flex items-center justify-between">
-              <span className="eyebrow text-brand">SELECIONADO</span>
-              <StatusPill status={selected.status} />
-            </div>
             <div className="flex flex-col gap-1">
-              <span className="font-display text-4xl leading-none">{selected.client_name.toUpperCase()}</span>
               <span className="text-sm text-muted">
                 {formatPhone(selected.client_phone) || "Sem telefone"}
                 {selected.client_id ? ` · ${visits + (selected.status === "completed" ? 0 : 1)}º atendimento` : " · balcão"}
@@ -380,8 +373,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                 </StatusButton>
               )}
             </div>
-          </aside>
-        ) : (
+          </Modal>
+        )}
           <aside className="card flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-[20px] p-5">
             <span className="eyebrow text-brand">HORÁRIOS DO DIA</span>
             {list.length === 0 && <p className="text-sm text-muted">Nenhum agendamento.</p>}
@@ -423,7 +416,6 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               </div>
             ))}
           </aside>
-        )}
       </div>
     </main>
   );
@@ -479,7 +471,7 @@ function StatusButton({
     <form action={setAppointmentStatus} className="flex flex-1">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
-      <input type="hidden" name="return" value={`${ret}&sel=${id}`} />
+      <input type="hidden" name="return" value={ret} />
       <SubmitButton className={`${className} w-full`} confirm={confirm}>
         {children}
       </SubmitButton>

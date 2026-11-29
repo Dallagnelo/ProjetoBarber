@@ -115,3 +115,9 @@ export const LogoutIcon = (p: P) => (
     <line x1="21" y1="12" x2="9" y2="12" />
   </Svg>
 );
+export const CloseIcon = (p: P) => (
+  <Svg strokeWidth={2.2} {...p}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </Svg>
+);

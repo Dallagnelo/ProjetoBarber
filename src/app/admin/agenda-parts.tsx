@@ -76,7 +76,7 @@ export function AgendaHeader({
           ))}
         </div>
         {canCreate && (
-          <Link href={`/admin?data=${ymd}&novo=1`} className="btn-primary-sm">
+          <Link href={`/admin?data=${ymd}&novo=1`} scroll={false} className="btn-primary-sm">
             <PlusIcon size={18} />
             Novo agendamento
           </Link>

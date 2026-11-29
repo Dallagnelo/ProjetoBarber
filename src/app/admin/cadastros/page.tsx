@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Avatar } from "@/components/ui";
+import { Modal } from "@/components/modal";
 import { PlusIcon } from "@/components/icons";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -52,7 +53,9 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
   const newLabel: Partial<Record<Tab, string>> = {
     servicos: "Novo serviço",
     barbeiros: "Novo barbeiro",
+    folgas: "Nova folga",
   };
+  const modalOpen = isNew || !!editId;
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
@@ -62,7 +65,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
           <h1 className="font-display m-0 text-5xl leading-none">CADASTROS</h1>
         </div>
         {newLabel[tab] && (
-          <Link href={`/admin/cadastros?aba=${tab}&novo=1`} className="btn-primary-sm">
+          <Link href={`/admin/cadastros?aba=${tab}&novo=1`} scroll={false} className="btn-primary-sm">
             <PlusIcon size={18} />
             {newLabel[tab]}
           </Link>
@@ -85,7 +88,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
         ))}
       </div>
 
-      {err && <Alert kind="error">{err}</Alert>}
+      {err && !modalOpen && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
 
       {tab === "servicos" && (
@@ -136,7 +139,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                         />
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <Link href={`/admin/cadastros?aba=servicos&editar=${s.id}`} className="font-semibold text-brand">
+                        <Link href={`/admin/cadastros?aba=servicos&editar=${s.id}`} scroll={false} className="font-semibold text-brand">
                           Editar
                         </Link>
                       </td>
@@ -146,10 +149,8 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               </tbody>
             </table>
           </section>
-          {isNew || editId ? (
-            <ServiceForm service={services?.find((s) => s.id === editId) ?? null} />
-          ) : (
-            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+          {modalOpen && <ServiceForm service={services?.find((s) => s.id === editId) ?? null} error={err} />}
+          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
               <section className="card flex flex-col gap-3 rounded-[20px] p-5">
                 <b className="text-[15px]">Horário de funcionamento</b>
                 {summarizeHours(hours ?? []).map((h) => (
@@ -166,7 +167,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 <div className="flex items-center justify-between">
                   <b className="text-[15px]">Próximas folgas</b>
                   <Link
-                    href="/admin/cadastros?aba=folgas"
+                    href="/admin/cadastros?aba=folgas&novo=1"
                     aria-label="Adicionar folga"
                     className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-ink"
                   >
@@ -193,7 +194,6 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 })}
               </section>
             </div>
-          )}
         </div>
       )}
 
@@ -221,7 +221,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                       {account ? `Conta: ${account.full_name || "sem nome"}` : "Sem conta ligada"}
                     </span>
                   </div>
-                  <Link href={`/admin/cadastros?aba=barbeiros&editar=${b.id}`} className="font-semibold text-brand">
+                  <Link href={`/admin/cadastros?aba=barbeiros&editar=${b.id}`} scroll={false} className="font-semibold text-brand">
                     Editar
                   </Link>
                 </div>
@@ -236,22 +236,19 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               people={(people ?? []).filter(
                 (p) => !barbers?.some((b) => b.profile_id === p.id && b.id !== editId),
               )}
+              error={err}
             />
           )}
         </div>
       )}
 
       {tab === "horarios" && (
-        <HoursEditor
-          barbers={barbers ?? []}
-          hours={hours ?? []}
-          barberId={one("barbeiro") ?? barbers?.[0]?.id ?? null}
-        />
+        <HoursList barbers={barbers ?? []} hours={hours ?? []} editId={editId ?? null} error={err} />
       )}
 
       {tab === "folgas" && (
         <div className="flex flex-wrap items-start gap-5">
-          <section className="card flex min-w-0 flex-[999_1_420px] flex-col gap-3 rounded-[20px] p-5">
+          <section className="card flex min-w-0 flex-1 flex-col gap-3 rounded-[20px] p-5">
             <b className="text-[15px]">Próximas folgas</b>
             {!offs?.length && <p className="text-sm text-muted">Nenhuma folga marcada.</p>}
             {offs?.map((o) => {
@@ -280,9 +277,9 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               );
             })}
           </section>
-          <section className="card flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-[20px] p-5">
-            <b className="text-[15px]">Adicionar folga</b>
-            <form action={addTimeOff} className="flex flex-col gap-3">
+          {isNew && (
+            <Modal title="NOVA FOLGA" eyebrow="FOLGAS E FERIADOS" closeHref="/admin/cadastros?aba=folgas" error={err}>
+              <form action={addTimeOff} className="flex flex-col gap-3">
               <Field label="Quem">
                 <select name="barber_id" className="field">
                   <option value="todos">Barbearia toda</option>
@@ -315,13 +312,41 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               <p className="text-xs text-muted">Sem horário, a folga vale o dia inteiro.</p>
               <SubmitButton className="btn-primary-sm">Salvar folga</SubmitButton>
             </form>
-          </section>
+            </Modal>
+          )}
         </div>
       )}
 
       {tab === "barbearia" && (
-        <section className="card flex max-w-xl flex-col gap-3 rounded-[20px] p-5">
-          <form action={saveShop} className="flex flex-col gap-3">
+        <section className="card flex max-w-xl flex-col gap-4 rounded-[20px] p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="eyebrow text-brand">DADOS DA BARBEARIA</span>
+              <b className="text-xl">{shop.name}</b>
+            </div>
+            <Link href="/admin/cadastros?aba=barbearia&editar=1" scroll={false} className="btn-primary-sm">
+              Editar
+            </Link>
+          </div>
+          <dl className="m-0 flex flex-col text-sm">
+            {(
+              [
+                ["Telefone / WhatsApp", shop.phone || "Não informado"],
+                ["Endereço", shop.address || "Não informado"],
+                ["Intervalo entre horários", `${shop.slot_interval_minutes} min`],
+                ["Cancelar até", `${shop.min_cancel_hours}h antes`],
+                ["Agenda aberta", `${shop.max_days_ahead} dias`],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3 border-t border-line py-3">
+                <dt className="text-muted">{k}</dt>
+                <dd className="m-0 text-right font-semibold">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {editId && (
+            <Modal title="DADOS DA BARBEARIA" eyebrow="CONFIGURAÇÃO" closeHref="/admin/cadastros?aba=barbearia" error={err}>
+              <form action={saveShop} className="flex flex-col gap-3">
             <Field label="Nome da barbearia">
               <input name="name" defaultValue={shop.name} required className="field" />
             </Field>
@@ -365,6 +390,8 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
             </div>
             <SubmitButton className="btn-primary-sm self-start">Salvar</SubmitButton>
           </form>
+            </Modal>
+          )}
         </section>
       )}
     </main>
@@ -380,23 +407,29 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Panel({ title, closeHref, children }: { title: string; closeHref: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  closeHref,
+  error,
+  children,
+}: {
+  title: string;
+  closeHref: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <aside className="card flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[20px] p-5">
-      <div className="flex items-center justify-between">
-        <span className="eyebrow text-brand">{title}</span>
-        <Link href={closeHref} className="text-[13px] font-semibold text-muted">
-          Fechar
-        </Link>
-      </div>
+    <Modal title={title} closeHref={closeHref} error={error}>
       {children}
-    </aside>
+    </Modal>
   );
 }
 
 function ServiceForm({
   service,
+  error,
 }: {
+  error?: string;
   service: {
     id: string;
     name: string;
@@ -408,7 +441,7 @@ function ServiceForm({
   } | null;
 }) {
   return (
-    <Panel title={service ? "EDITAR SERVIÇO" : "NOVO SERVIÇO"} closeHref="/admin/cadastros?aba=servicos">
+    <Panel title={service ? "EDITAR SERVIÇO" : "NOVO SERVIÇO"} closeHref="/admin/cadastros?aba=servicos" error={error}>
       <form action={saveService} className="flex flex-col gap-3">
         {service && <input type="hidden" name="id" value={service.id} />}
         <Field label="Nome">
@@ -459,14 +492,16 @@ function BarberForm({
   services,
   selected,
   people,
+  error,
 }: {
+  error?: string;
   barber: { id: string; name: string; bio: string | null; active: boolean; profile_id: string | null } | null;
   services: { id: string; name: string }[];
   selected: string[];
   people: { id: string; full_name: string; role: string }[];
 }) {
   return (
-    <Panel title={barber ? "EDITAR BARBEIRO" : "NOVO BARBEIRO"} closeHref="/admin/cadastros?aba=barbeiros">
+    <Panel title={barber ? "EDITAR BARBEIRO" : "NOVO BARBEIRO"} closeHref="/admin/cadastros?aba=barbeiros" error={error}>
       <form action={saveBarber} className="flex flex-col gap-3">
         {barber && <input type="hidden" name="id" value={barber.id} />}
         <Field label="Nome">
@@ -514,38 +549,80 @@ function BarberForm({
   );
 }
 
-function HoursEditor({
+function HoursList({
   barbers,
+  hours,
+  editId,
+  error,
+}: {
+  barbers: { id: string; name: string; active: boolean }[];
+  hours: { barber_id: string; weekday: number; start_time: string; end_time: string }[];
+  editId: string | null;
+  error?: string;
+}) {
+  if (!barbers.length) {
+    return <p className="card p-5 text-muted">Cadastre um barbeiro primeiro.</p>;
+  }
+  const editing = barbers.find((b) => b.id === editId);
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {barbers.map((b) => {
+        const mine = hours.filter((h) => h.barber_id === b.id);
+        return (
+          <section key={b.id} className="card flex flex-col gap-3 rounded-[20px] p-5">
+            <div className="flex items-center gap-3">
+              <Avatar name={b.name} size={40} active={b.active} />
+              <b className="flex-1 text-[15px]">{b.name}</b>
+              <Link
+                href={`/admin/cadastros?aba=horarios&editar=${b.id}`}
+                scroll={false}
+                className="text-[13px] font-semibold text-brand"
+              >
+                Editar
+              </Link>
+            </div>
+            {mine.length ? (
+              summarizeHours(mine).map((h) => (
+                <div key={h.d} className="flex justify-between gap-3 text-sm">
+                  <span className="text-muted">{h.d}</span>
+                  <b className="text-right">{h.t}</b>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-brand">Sem horário cadastrado. Clientes ainda não conseguem agendar com ele.</p>
+            )}
+          </section>
+        );
+      })}
+      {editing && (
+        <Modal
+          title={editing.name.toUpperCase()}
+          eyebrow="HORÁRIO DE TRABALHO"
+          closeHref="/admin/cadastros?aba=horarios"
+          error={error}
+          size="lg"
+        >
+          <HoursEditor hours={hours} barberId={editing.id} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function HoursEditor({
   hours,
   barberId,
 }: {
-  barbers: { id: string; name: string }[];
   hours: { barber_id: string; weekday: number; start_time: string; end_time: string }[];
-  barberId: string | null;
+  barberId: string;
 }) {
-  if (!barbers.length || !barberId) {
-    return <p className="card p-5 text-muted">Cadastre um barbeiro primeiro.</p>;
-  }
   const mine = hours.filter((h) => h.barber_id === barberId);
   const hasAny = mine.length > 0;
   const t = (v: string) => v.slice(0, 5);
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {barbers.map((b) => (
-          <Link
-            key={b.id}
-            href={`/admin/cadastros?aba=horarios&barbeiro=${b.id}`}
-            className={`flex h-10 items-center gap-2 rounded-xl px-3 text-sm ${
-              b.id === barberId ? "bg-brand font-bold text-ink" : "border border-line bg-card font-semibold"
-            }`}
-          >
-            {b.name}
-          </Link>
-        ))}
-      </div>
-      <form action={saveWorkingHours} className="card flex flex-col gap-1 rounded-[20px] p-5" key={barberId}>
+    <>
+      <form action={saveWorkingHours} className="flex flex-col gap-1" key={barberId}>
         <input type="hidden" name="barber_id" value={barberId} />
         <div className="hidden grid-cols-[140px_1fr_1fr] gap-3 pb-2 text-xs font-semibold text-muted sm:grid">
           <span>Dia</span>
@@ -561,20 +638,20 @@ function HoursEditor({
           const r1 = ranges[0] ?? (hasAny ? null : { start_time: "09:00", end_time: "12:00" });
           const r2 = ranges[1] ?? (hasAny ? null : { start_time: "13:00", end_time: "19:00" });
           return (
-            <div key={wd} className="grid grid-cols-1 items-center gap-2 border-t border-line py-3 sm:grid-cols-[140px_1fr_1fr] sm:gap-3">
+            <div key={wd} className="grid grid-cols-1 items-center gap-2 border-t border-line py-3 sm:grid-cols-[120px_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" name={`on_${wd}`} defaultChecked={on} className="h-4 w-4 accent-[#FFC700]" />
                 {WEEKDAY_LONG[wd]}
               </label>
               <div className="flex items-center gap-2">
-                <input type="time" name={`s1_${wd}`} defaultValue={r1 ? t(r1.start_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} início`} className="field py-2" />
+                <input type="time" name={`s1_${wd}`} defaultValue={r1 ? t(r1.start_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} início`} className="field min-w-0 px-2.5 py-2" />
                 <span className="text-muted">às</span>
-                <input type="time" name={`e1_${wd}`} defaultValue={r1 ? t(r1.end_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} fim`} className="field py-2" />
+                <input type="time" name={`e1_${wd}`} defaultValue={r1 ? t(r1.end_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} fim`} className="field min-w-0 px-2.5 py-2" />
               </div>
               <div className="flex items-center gap-2">
-                <input type="time" name={`s2_${wd}`} defaultValue={r2 ? t(r2.start_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} início do segundo período`} className="field py-2" />
+                <input type="time" name={`s2_${wd}`} defaultValue={r2 ? t(r2.start_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} início do segundo período`} className="field min-w-0 px-2.5 py-2" />
                 <span className="text-muted">às</span>
-                <input type="time" name={`e2_${wd}`} defaultValue={r2 ? t(r2.end_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} fim do segundo período`} className="field py-2" />
+                <input type="time" name={`e2_${wd}`} defaultValue={r2 ? t(r2.end_time) : ""} aria-label={`${WEEKDAY_LONG[wd]} fim do segundo período`} className="field min-w-0 px-2.5 py-2" />
               </div>
             </div>
           );
@@ -588,9 +665,9 @@ function HoursEditor({
           <input type="checkbox" name="all" className="h-4 w-4 accent-[#FFC700]" />
           Aplicar este horário a todos os barbeiros
         </label>
-        <SubmitButton className="btn-primary-sm mt-3 self-start">Salvar horários</SubmitButton>
+        <SubmitButton className="btn-primary-sm mt-3">Salvar horários</SubmitButton>
       </form>
-    </div>
+    </>
   );
 }
 

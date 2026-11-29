@@ -77,7 +77,7 @@ export async function saveService(formData: FormData) {
   const { error } = id
     ? await supabase.from("services").update(row).eq("id", id)
     : await supabase.from("services").insert(row);
-  if (error) back(ret, { erro: "Não foi possível salvar o serviço." });
+  if (error) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Não foi possível salvar o serviço." });
   back(ret, { ok: "Serviço salvo." });
 }
 
@@ -97,10 +97,10 @@ export async function saveBarber(formData: FormData) {
   };
   if (id) {
     const { error } = await supabase.from("barbers").update(row).eq("id", id);
-    if (error) back(ret, { erro: "Não foi possível salvar. Essa conta já pode estar ligada a outro barbeiro." });
+    if (error) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Não foi possível salvar. Essa conta já pode estar ligada a outro barbeiro." });
   } else {
     const { data, error } = await supabase.from("barbers").insert(row).select("id").single();
-    if (error || !data) back(ret, { erro: "Não foi possível salvar o barbeiro." });
+    if (error || !data) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Não foi possível salvar o barbeiro." });
     id = data.id;
   }
   // conta ligada vira "barbeiro" (sem rebaixar admin)
@@ -121,7 +121,8 @@ export async function saveBarber(formData: FormData) {
 export async function saveWorkingHours(formData: FormData) {
   const { supabase } = await requireAdmin();
   const barberId = str(formData, "barber_id");
-  const ret = `/admin/cadastros?aba=horarios&barbeiro=${barberId}`;
+  const ret = "/admin/cadastros?aba=horarios";
+  const retErr = `${ret}&editar=${barberId}`;
   const rows: { barber_id: string; weekday: number; start_time: string; end_time: string }[] = [];
   for (let wd = 0; wd < 7; wd++) {
     if (formData.get(`on_${wd}`) !== "on") continue;
@@ -130,11 +131,11 @@ export async function saveWorkingHours(formData: FormData) {
     const s2 = str(formData, `s2_${wd}`);
     const e2 = str(formData, `e2_${wd}`);
     if (s1 && e1) {
-      if (e1 <= s1) back(ret, { erro: "O fim do expediente precisa ser depois do início." });
+      if (e1 <= s1) back(retErr, { erro: "O fim do expediente precisa ser depois do início." });
       rows.push({ barber_id: barberId, weekday: wd, start_time: s1, end_time: e1 });
     }
     if (s2 && e2) {
-      if (e2 <= s2 || (e1 && s2 < e1)) back(ret, { erro: "O segundo período precisa começar depois do primeiro." });
+      if (e2 <= s2 || (e1 && s2 < e1)) back(retErr, { erro: "O segundo período precisa começar depois do primeiro." });
       rows.push({ barber_id: barberId, weekday: wd, start_time: s2, end_time: e2 });
     }
   }
@@ -148,7 +149,7 @@ export async function saveWorkingHours(formData: FormData) {
       const { error } = await supabase
         .from("working_hours")
         .insert(rows.map((r) => ({ ...r, barber_id: target })));
-      if (error) back(ret, { erro: "Não foi possível salvar os horários." });
+      if (error) back(retErr, { erro: "Não foi possível salvar os horários." });
     }
   }
   back(ret, { ok: targets.length > 1 ? "Horários salvos para todos os barbeiros." : "Horários salvos." });
@@ -163,11 +164,11 @@ export async function addTimeOff(formData: FormData) {
   const to = str(formData, "to") || from;
   const startTime = str(formData, "start_time");
   const endTime = str(formData, "end_time");
-  if (!isYmd(from) || !isYmd(to) || to < from) back(ret, { erro: "Datas inválidas." });
+  if (!isYmd(from) || !isYmd(to) || to < from) back(`${ret}&novo=1`, { erro: "Datas inválidas." });
   const partial = Boolean(startTime && endTime);
   const startsAt = zonedToUtc(from, partial ? timeToMinutes(startTime) : 0, shop.timezone);
   const endsAt = zonedToUtc(to, partial ? timeToMinutes(endTime) : 24 * 60, shop.timezone);
-  if (endsAt <= startsAt) back(ret, { erro: "O fim precisa ser depois do início." });
+  if (endsAt <= startsAt) back(`${ret}&novo=1`, { erro: "O fim precisa ser depois do início." });
 
   const who = str(formData, "barber_id");
   const ids =
@@ -180,7 +181,7 @@ export async function addTimeOff(formData: FormData) {
       reason: str(formData, "reason") || null,
     })),
   );
-  if (error) back(ret, { erro: "Não foi possível salvar a folga." });
+  if (error) back(`${ret}&novo=1`, { erro: "Não foi possível salvar a folga." });
   const { count } = await supabase
     .from("appointments")
     .select("id", { count: "exact", head: true })
@@ -210,7 +211,7 @@ export async function saveShop(formData: FormData) {
   const minCancel = Number(str(formData, "min_cancel_hours"));
   const maxDays = Number(str(formData, "max_days_ahead"));
   if (!(interval >= 5 && interval <= 120) || !(minCancel >= 0) || !(maxDays >= 1 && maxDays <= 365)) {
-    back(ret, { erro: "Confira os números das regras de agendamento." });
+    back(`${ret}&editar=1`, { erro: "Confira os números das regras de agendamento." });
   }
   const { error } = await supabase
     .from("shop_settings")
@@ -224,7 +225,7 @@ export async function saveShop(formData: FormData) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", true);
-  if (error) back(ret, { erro: "Não foi possível salvar." });
+  if (error) back(`${ret}&editar=1`, { erro: "Não foi possível salvar." });
   back(ret, { ok: "Dados da barbearia salvos." });
 }
 

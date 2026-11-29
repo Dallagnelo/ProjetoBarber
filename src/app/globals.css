@@ -76,3 +76,31 @@ body {
     @apply text-xs font-bold tracking-[1px];
   }
 }
+
+/* Modais */
+@keyframes modal-fade {
+  from { opacity: 0; }
+}
+@keyframes modal-up {
+  from { transform: translateY(24px); opacity: 0; }
+}
+@keyframes modal-sheet {
+  from { transform: translateY(100%); }
+}
+.modal-backdrop {
+  animation: modal-fade 0.18s ease-out;
+}
+.modal-panel {
+  animation: modal-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 640px) {
+  .modal-panel {
+    animation: modal-up 0.2s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-panel {
+    animation: none;
+  }
+}
