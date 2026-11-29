@@ -8,7 +8,7 @@ import { updateProfile } from "./actions";
 
 export default function PerfilPage({ searchParams }: PageProps<"/perfil">) {
   return (
-    <MobileShell>
+    <MobileShell active="perfil" size="narrow">
       <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -21,7 +21,7 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
   const params = await searchParams;
   const { profile } = await requireUser("/perfil");
   return (
-    <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7">
+    <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <h1 className="font-display m-0 text-[44px] leading-[0.95]">MEU PERFIL</h1>
       {params.ok === "1" && <Alert kind="ok">Dados atualizados.</Alert>}
       {params.ok === "senha" && <Alert kind="ok">Senha alterada com sucesso.</Alert>}
@@ -53,7 +53,7 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
         </Link>
       )}
 
-      <form action="/auth/sair" method="post" className="mt-auto">
+      <form action="/auth/sair" method="post" className="mt-auto lg:mt-6">
         <button className="btn-ghost w-full text-bad">
           <LogoutIcon size={18} />
           Sair da conta

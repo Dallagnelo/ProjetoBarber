@@ -8,8 +8,12 @@ import { formatTime, shortDate, ymdInTz } from "@/lib/time";
 
 export default function Home() {
   return (
-    <MobileShell>
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+    <MobileShell active="inicio">
+      <Suspense
+        fallback={
+          <main className="flex-1 px-5 py-7 text-muted">Carregando...</main>
+        }
+      >
         <HomeContent />
       </Suspense>
       <BottomNav active="inicio" />
@@ -18,7 +22,10 @@ export default function Home() {
 }
 
 async function HomeContent() {
-  const [{ supabase, userId, profile }, shop] = await Promise.all([getSession(), getShop()]);
+  const [{ supabase, userId, profile }, shop] = await Promise.all([
+    getSession(),
+    getShop(),
+  ]);
   const tz = shop.timezone;
 
   const [{ data: services }, nextAppt] = await Promise.all([
@@ -43,20 +50,28 @@ async function HomeContent() {
   ]);
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-5 pb-4 pt-7">
+    <main className="flex flex-1 flex-col gap-6 px-5 pb-4 pt-7 lg:gap-8 lg:pt-4">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <LogoMark />
+          <span className="lg:hidden">
+            <LogoMark />
+          </span>
           <div className="flex flex-col">
             {profile ? (
               <>
-                <span className="text-[13px] text-muted">Bem-vindo de volta</span>
-                <span className="text-lg font-bold">Olá, {firstName(profile.full_name) || "cliente"}</span>
+                <span className="text-[13px] text-muted">
+                  Bem-vindo de volta
+                </span>
+                <span className="text-lg font-bold lg:text-2xl">
+                  Olá, {firstName(profile.full_name) || "cliente"}
+                </span>
               </>
             ) : (
               <>
                 <span className="text-[13px] text-muted">Bem-vindo à</span>
-                <span className="text-lg font-bold">{shop.name}</span>
+                <span className="text-lg font-bold lg:text-2xl">
+                  {shop.name}
+                </span>
               </>
             )}
           </div>
@@ -72,74 +87,96 @@ async function HomeContent() {
         ) : null}
       </header>
 
-      {nextAppt ? (
-        <section className="flex flex-col gap-3.5 rounded-[20px] bg-brand p-5 text-ink">
-          <div className="flex items-center justify-between">
-            <span className="eyebrow">PRÓXIMO HORÁRIO</span>
-            <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-brand">Confirmado</span>
-          </div>
-          <div className="font-display text-[44px] leading-[0.95]">
-            {shortDate(ymdInTz(new Date(nextAppt.starts_at), tz))}
-            <br />
-            {formatTime(new Date(nextAppt.starts_at), tz)}
-          </div>
-          <div className="text-[15px] font-semibold">
-            {nextAppt.services?.name} com {nextAppt.barbers?.name}
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/meus-agendamentos"
-              className="flex h-11 flex-1 items-center justify-center rounded-xl bg-ink text-sm font-bold text-brand"
-            >
-              Ver detalhes
-            </Link>
-            <Link
-              href={`/agendar?remarcar=${nextAppt.id}`}
-              className="flex h-11 flex-1 items-center justify-center rounded-xl border-[1.5px] border-ink text-sm font-bold"
-            >
-              Remarcar
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-2 rounded-[20px] bg-brand p-5 text-ink">
-          <span className="eyebrow">{shop.name.toUpperCase()}</span>
-          <div className="font-display text-[52px] leading-[0.92]">
-            SEU HORÁRIO.
-            <br />
-            SEU ESTILO.
-          </div>
-          {shop.address && <p className="text-sm font-medium">{shop.address}</p>}
-        </section>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display m-0 text-[26px]">SERVIÇOS</h2>
-          <Link href="/agendar" className="text-[13px] font-semibold text-brand">
-            Ver todos
-          </Link>
-        </div>
-        {services?.length ? (
-          <div className="grid grid-cols-2 gap-2.5">
-            {services.slice(0, 6).map((s) => (
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-8">
+        {nextAppt ? (
+          <section className="flex flex-col gap-3.5 rounded-[20px] bg-brand p-5 text-ink lg:justify-between lg:gap-6 lg:rounded-3xl lg:p-8">
+            <div className="flex items-center justify-between">
+              <span className="eyebrow">PRÓXIMO HORÁRIO</span>
+              <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-brand">
+                Confirmado
+              </span>
+            </div>
+            <div className="font-display text-[44px] leading-[0.95] lg:text-[72px]">
+              {shortDate(ymdInTz(new Date(nextAppt.starts_at), tz))}
+              <br />
+              {formatTime(new Date(nextAppt.starts_at), tz)}
+            </div>
+            <div className="text-[15px] font-semibold">
+              {nextAppt.services?.name} com {nextAppt.barbers?.name}
+            </div>
+            <div className="flex gap-2">
               <Link
-                key={s.id}
-                href={`/agendar?servico=${s.id}`}
-                className="card flex flex-col gap-1.5 p-3.5 hover:border-line-2"
+                href="/meus-agendamentos"
+                className="flex h-11 flex-1 items-center justify-center rounded-xl bg-ink text-sm font-bold text-brand"
               >
-                <span className="text-[15px] font-bold">{s.name}</span>
-                <span className="text-[13px] text-muted">{formatDuration(s.duration_minutes)}</span>
-                <span className="text-base font-bold text-brand">{formatPrice(s.price_cents)}</span>
+                Ver detalhes
               </Link>
-            ))}
-          </div>
+              <Link
+                href={`/agendar?remarcar=${nextAppt.id}`}
+                className="flex h-11 flex-1 items-center justify-center rounded-xl border-[1.5px] border-ink text-sm font-bold"
+              >
+                Remarcar
+              </Link>
+            </div>
+          </section>
         ) : (
-          <p className="card p-4 text-sm text-muted">Nenhum serviço cadastrado ainda.</p>
+          <section className="flex flex-col gap-2 rounded-[20px] bg-brand p-5 text-ink lg:justify-between lg:gap-6 lg:rounded-3xl lg:p-8">
+            <span className="eyebrow">{shop.name.toUpperCase()}</span>
+            <div className="font-display text-[52px] leading-[0.92] lg:text-[88px]">
+              SEU HORÁRIO.
+              <br />
+              SEU ESTILO.
+            </div>
+            {shop.address && (
+              <p className="text-sm font-medium">{shop.address}</p>
+            )}
+            <Link
+              href="/agendar"
+              className="mt-2 hidden h-12 items-center justify-center gap-2 self-start rounded-xl bg-ink px-6 text-[15px] font-bold text-brand lg:flex"
+            >
+              <PlusIcon size={18} />
+              Agendar horário
+            </Link>
+          </section>
         )}
-      </section>
 
-      <Link href="/agendar" className="btn-primary mt-auto">
+        <section className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display m-0 text-[26px]">SERVIÇOS</h2>
+            <Link
+              href="/agendar"
+              className="text-[13px] font-semibold text-brand"
+            >
+              Ver todos
+            </Link>
+          </div>
+          {services?.length ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              {services.slice(0, 6).map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/agendar?servico=${s.id}`}
+                  className="card flex flex-col gap-1.5 p-3.5 hover:border-line-2 lg:p-5"
+                >
+                  <span className="text-[15px] font-bold">{s.name}</span>
+                  <span className="text-[13px] text-muted">
+                    {formatDuration(s.duration_minutes)}
+                  </span>
+                  <span className="text-base font-bold text-brand">
+                    {formatPrice(s.price_cents)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="card p-4 text-sm text-muted">
+              Nenhum serviço cadastrado ainda.
+            </p>
+          )}
+        </section>
+      </div>
+
+      <Link href="/agendar" className="btn-primary mt-auto lg:hidden">
         <PlusIcon size={20} />
         Agendar horário
       </Link>

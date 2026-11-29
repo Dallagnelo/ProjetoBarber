@@ -6,7 +6,7 @@ import { BookingWizard } from "./wizard";
 
 export default function AgendarPage({ searchParams }: PageProps<"/agendar">) {
   return (
-    <MobileShell>
+    <MobileShell size="medium">
       <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
         <AgendarContent searchParams={searchParams} />
       </Suspense>

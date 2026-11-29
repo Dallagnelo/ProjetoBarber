@@ -5,8 +5,8 @@ import { updatePassword } from "../login/actions";
 
 export default function NovaSenhaPage({ searchParams }: PageProps<"/nova-senha">) {
   return (
-    <MobileShell>
-      <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7">
+    <MobileShell size="narrow">
+      <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7 lg:pt-10">
         <h1 className="font-display m-0 text-[44px] leading-[0.95]">
           CRIE UMA
           <br />

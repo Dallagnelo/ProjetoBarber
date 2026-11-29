@@ -7,8 +7,8 @@ import { requestReset } from "../login/actions";
 
 export default function RecuperarSenhaPage({ searchParams }: PageProps<"/recuperar-senha">) {
   return (
-    <MobileShell>
-      <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7">
+    <MobileShell size="narrow">
+      <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7 lg:pt-10">
         <Link
           href="/login"
           aria-label="Voltar"

@@ -166,7 +166,7 @@ export function BookingWizard(props: {
   ];
 
   return (
-    <main className="flex flex-1 flex-col gap-5 px-5 pb-6 pt-7">
+    <main className="flex flex-1 flex-col gap-5 px-5 pb-6 pt-7 lg:pt-4">
       <header className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           {step === 1 ? (
@@ -326,7 +326,7 @@ export function BookingWizard(props: {
             {openDays.length === 0 ? (
               <p className="text-muted">Sem dias disponíveis. Cadastre o horário de trabalho no painel.</p>
             ) : (
-              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0">
                 {days.map((d) => {
                   const open = openDays.includes(d);
                   const sel = d === ymd;
@@ -483,7 +483,7 @@ function SlotGroups({
       {groups.map((g) => (
         <div key={g.label} className="flex flex-col gap-2.5">
           <span className="text-[13px] font-bold tracking-[1px] text-muted">{g.label}</span>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {g.list.map((s) => {
               const sel = s.minutes === selected;
               return (

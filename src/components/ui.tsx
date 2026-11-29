@@ -102,18 +102,21 @@ export function Alert({ kind, children }: { kind: "error" | "ok"; children: Reac
   );
 }
 
-export function BottomNav({ active }: { active: "inicio" | "agenda" | "perfil" }) {
-  const items = [
-    { key: "inicio", href: "/", label: "Início", Icon: HomeIcon },
-    { key: "agenda", href: "/meus-agendamentos", label: "Agenda", Icon: CalendarIcon },
-    { key: "perfil", href: "/perfil", label: "Perfil", Icon: UserIcon },
-  ] as const;
+const NAV = [
+  { key: "inicio", href: "/", label: "Início", Icon: HomeIcon },
+  { key: "agenda", href: "/meus-agendamentos", label: "Agenda", Icon: CalendarIcon },
+  { key: "perfil", href: "/perfil", label: "Perfil", Icon: UserIcon },
+] as const;
+type NavKey = (typeof NAV)[number]["key"];
+
+/** Navegacao inferior (celular) */
+export function BottomNav({ active }: { active: NavKey }) {
   return (
     <nav
       aria-label="Navegação principal"
-      className="sticky bottom-0 flex h-[76px] items-center justify-around border-t border-line bg-ink-2 pb-2"
+      className="sticky bottom-0 flex h-[76px] items-center justify-around border-t border-line bg-ink-2 pb-2 lg:hidden"
     >
-      {items.map(({ key, href, label, Icon }) => (
+      {NAV.map(({ key, href, label, Icon }) => (
         <Link
           key={key}
           href={href}
@@ -130,7 +133,56 @@ export function BottomNav({ active }: { active: "inicio" | "agenda" | "perfil" }
   );
 }
 
-/** Coluna central de largura de celular usada nas telas do cliente */
-export function MobileShell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">{children}</div>;
+/** Barra superior (computador) */
+export function TopNav({ active }: { active?: NavKey }) {
+  return (
+    <header className="sticky top-0 z-20 hidden border-b border-line bg-ink/95 backdrop-blur lg:block">
+      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-6 px-8">
+        <Link href="/" className="flex items-center gap-2.5">
+          <LogoMark />
+          <span className="font-display text-[28px] tracking-[1px]">APPBARBER</span>
+        </Link>
+        <nav aria-label="Navegação principal" className="flex items-center gap-1">
+          {NAV.map(({ key, href, label, Icon }) => (
+            <Link
+              key={key}
+              href={href}
+              aria-current={active === key ? "page" : undefined}
+              className={`flex h-11 items-center gap-2 rounded-xl px-4 text-sm ${
+                active === key ? "bg-card font-bold text-brand" : "font-medium text-[#C4C4C4] hover:bg-card"
+              }`}
+            >
+              <Icon size={18} />
+              {label}
+            </Link>
+          ))}
+          <Link href="/agendar" className="btn-primary-sm ml-3">
+            Agendar horário
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+/**
+ * Estrutura das telas do cliente: coluna de celular no telefone e
+ * layout de computador (barra superior e conteudo largo) em telas grandes.
+ */
+export function MobileShell({
+  children,
+  active,
+  size = "wide",
+}: {
+  children: React.ReactNode;
+  active?: NavKey;
+  size?: "wide" | "medium" | "narrow";
+}) {
+  const max = { wide: "lg:max-w-6xl", medium: "lg:max-w-3xl", narrow: "lg:max-w-md" }[size];
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <TopNav active={active} />
+      <div className={`mx-auto flex w-full max-w-md flex-1 flex-col ${max} lg:px-3 lg:py-6`}>{children}</div>
+    </div>
+  );
 }

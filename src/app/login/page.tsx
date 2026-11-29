@@ -7,7 +7,7 @@ import { signIn, signUp } from "./actions";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <MobileShell>
+    <MobileShell size="narrow">
       <Suspense>
         <LoginForm searchParams={searchParams} />
       </Suspense>
@@ -24,7 +24,7 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
   const aviso = get("aviso");
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7">
+    <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7 lg:pt-10">
       <div className="flex items-center gap-3">
         <Link
           href="/"
@@ -33,8 +33,10 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
         >
           <BackIcon size={20} />
         </Link>
-        <LogoMark size={36} />
-        <span className="font-display text-2xl tracking-[1px]">APPBARBER</span>
+        <span className="flex items-center gap-3 lg:hidden">
+          <LogoMark size={36} />
+          <span className="font-display text-2xl tracking-[1px]">APPBARBER</span>
+        </span>
       </div>
 
       <h1 className="font-display m-0 text-[44px] leading-[0.95]">
