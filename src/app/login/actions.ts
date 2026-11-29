@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,10 +25,12 @@ export async function signIn(formData: FormData) {
 export async function signUp(formData: FormData) {
   const supabase = await createClient();
   const next = safeNext(formData.get("next"));
+  const origin = (await headers()).get("origin") ?? "";
   const { data, error } = await supabase.auth.signUp({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
     options: {
+      emailRedirectTo: `${origin}/auth/confirm`,
       data: {
         full_name: String(formData.get("full_name") ?? ""),
         phone: String(formData.get("phone") ?? ""),
