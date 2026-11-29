@@ -7,7 +7,7 @@ import { AdminUser } from "./user";
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-line bg-ink-2 px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:gap-7 lg:border-b-0 lg:border-r lg:px-5 lg:py-7">
+      <aside className="flex shrink-0 flex-col gap-4 border-b border-line bg-ink-2 px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:w-60 lg:gap-7 lg:border-b-0 lg:border-r lg:px-5 lg:py-7">
         <div className="flex items-center justify-between gap-2.5">
           <Link href="/admin" className="flex items-center gap-2.5">
             <LogoMark />

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { normalizePhone } from "@/lib/format";
 
 export async function updateProfile(formData: FormData) {
   const { supabase, userId } = await requireUser("/perfil");
@@ -9,7 +10,7 @@ export async function updateProfile(formData: FormData) {
     .from("profiles")
     .update({
       full_name: String(formData.get("full_name") ?? "").trim().slice(0, 120),
-      phone: String(formData.get("phone") ?? "").trim().slice(0, 30) || null,
+      phone: normalizePhone(String(formData.get("phone") ?? "")),
     })
     .eq("id", userId);
   redirect("/perfil?ok=1");

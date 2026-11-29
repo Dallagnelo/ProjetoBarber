@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { Alert, Avatar, StatusPill } from "@/components/ui";
-import { BackIcon, NextIcon, PlusIcon } from "@/components/icons";
 import { getShop, requireStaff } from "@/lib/auth";
-import { formatPrice } from "@/lib/format";
+import { formatPhone, formatPrice } from "@/lib/format";
 import { barberSlots } from "@/lib/slots";
 import {
   addDays,
   isYmd,
-  longDate,
   minutesInTz,
   minutesToTime,
   timeToMinutes,
@@ -16,6 +15,7 @@ import {
   zonedToUtc,
 } from "@/lib/time";
 import { createWalkIn, setAppointmentStatus } from "./actions";
+import { AgendaHeader, ReminderLink, reminderText, WeekView } from "./agenda-parts";
 
 const PX_PER_MIN = 44 / 30;
 
@@ -30,6 +30,27 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
   const selId = one("sel");
   const showNew = one("novo") === "1" && profile.role === "admin";
   const here = `/admin?data=${ymd}`;
+  const view = one("visao") === "semana" ? "semana" : "dia";
+
+  if (view === "semana") {
+    const weekStart = addDays(ymd, -weekday(ymd));
+    const [{ data: wb }, { data: wa }] = await Promise.all([
+      supabase.from("barbers").select("id, name, profile_id").eq("active", true).order("name"),
+      supabase
+        .from("appointments")
+        .select("id, starts_at, status, client_name, price_cents, barber_id, services(name)")
+        .gte("starts_at", zonedToUtc(weekStart, 0, tz).toISOString())
+        .lt("starts_at", zonedToUtc(addDays(weekStart, 7), 0, tz).toISOString())
+        .order("starts_at"),
+    ]);
+    const myBarbers = profile.role === "admin" ? (wb ?? []) : (wb ?? []).filter((b) => b.profile_id === profile.id);
+    return (
+      <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
+        <AgendaHeader ymd={ymd} view="semana" canCreate={profile.role === "admin"} />
+        <WeekView ymd={ymd} tz={tz} appts={wa ?? []} barbers={myBarbers} />
+      </main>
+    );
+  }
 
   const from = zonedToUtc(ymd, 0, tz).toISOString();
   const to = zonedToUtc(ymd, 24 * 60, tz).toISOString();
@@ -102,50 +123,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <span className="eyebrow text-brand">{longDate(ymd).toUpperCase()}</span>
-          <h1 className="font-display m-0 text-5xl leading-none">AGENDA DO DIA</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href={`/admin?data=${addDays(ymd, -1)}`}
-            aria-label="Dia anterior"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card"
-          >
-            <BackIcon size={20} />
-          </Link>
-          <Link
-            href="/admin"
-            className="flex h-11 items-center rounded-xl border border-line bg-card px-4 text-sm font-semibold"
-          >
-            Hoje
-          </Link>
-          <Link
-            href={`/admin?data=${addDays(ymd, 1)}`}
-            aria-label="Próximo dia"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card"
-          >
-            <NextIcon size={20} />
-          </Link>
-          <form action="/admin" className="flex">
-            <input
-              type="date"
-              name="data"
-              defaultValue={ymd}
-              aria-label="Ir para data"
-              className="field h-11 w-40 py-0"
-            />
-            <button className="sr-only">Ir</button>
-          </form>
-          {profile.role === "admin" && (
-            <Link href={`${here}&novo=1`} className="btn-primary-sm">
-              <PlusIcon size={18} />
-              Novo agendamento
-            </Link>
-          )}
-        </div>
-      </header>
+      <AgendaHeader ymd={ymd} view="dia" canCreate={profile.role === "admin"} />
 
       {err && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
@@ -234,8 +212,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                         />
                       ))}
                       {myOffs.map((o, k) => {
-                        const s = Math.max(dayStart, o.starts_at < from ? dayStart : minutesInTz(new Date(o.starts_at), tz));
-                        const e = Math.min(dayEnd, o.ends_at > to ? dayEnd : minutesInTz(new Date(o.ends_at), tz));
+                        const s = Math.max(dayStart, new Date(o.starts_at) <= new Date(from) ? dayStart : minutesInTz(new Date(o.starts_at), tz));
+                        const e = Math.min(dayEnd, new Date(o.ends_at) >= new Date(to) ? dayEnd : minutesInTz(new Date(o.ends_at), tz));
                         if (e <= s) return null;
                         return (
                           <div
@@ -263,7 +241,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                               key={a.id}
                               href={`${here}&sel=${a.id}`}
                               scroll={false}
-                              className={`absolute inset-x-1.5 flex flex-col gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-2 text-left ${
+                              className={`absolute inset-x-1.5 flex flex-col overflow-hidden rounded-[10px] px-2.5 py-1.5 text-left leading-tight ${
                                 isSel
                                   ? "bg-brand text-ink shadow-[0_0_0_2px_#0E0E0E,0_0_0_4px_#FFC700]"
                                   : done
@@ -328,7 +306,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               <Field label="Observação">
                 <input name="notes" className="field" />
               </Field>
-              <button className="btn-primary-sm mt-1">Salvar agendamento</button>
+              <SubmitButton className="btn-primary-sm mt-1">Salvar agendamento</SubmitButton>
             </form>
           </aside>
         ) : selected ? (
@@ -343,7 +321,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
             <div className="flex flex-col gap-1">
               <span className="font-display text-4xl leading-none">{selected.client_name.toUpperCase()}</span>
               <span className="text-sm text-muted">
-                {selected.client_phone || "Sem telefone"}
+                {formatPhone(selected.client_phone) || "Sem telefone"}
                 {selected.client_id ? ` · ${visits + (selected.status === "completed" ? 0 : 1)}º atendimento` : " · balcão"}
               </span>
             </div>
@@ -364,16 +342,18 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
             {selected.notes && (
               <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#C4C4C4]">“{selected.notes}”</div>
             )}
-            {selected.client_phone && (
-              <a
-                href={`https://wa.me/55${selected.client_phone.replace(/\D/g, "").replace(/^55/, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[13px] font-semibold text-brand"
-              >
-                Chamar no WhatsApp
-              </a>
-            )}
+            <ReminderLink
+              phone={selected.client_phone}
+              text={reminderText({
+                clientName: selected.client_name,
+                shopName: shop.name,
+                ymd,
+                time: minutesToTime(minutesInTz(new Date(selected.starts_at), tz)),
+                service: selected.services?.name ?? "",
+                barber: selBarber?.name ?? "",
+                today,
+              })}
+            />
             <div className="flex flex-col gap-2">
               {selected.status === "scheduled" ? (
                 <>
@@ -384,7 +364,13 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                     <StatusButton id={selected.id} status="no_show" ret={here} className="btn-ghost flex-1">
                       Faltou
                     </StatusButton>
-                    <StatusButton id={selected.id} status="cancelled" ret={here} className="btn-ghost flex-1 text-bad">
+                    <StatusButton
+                      id={selected.id}
+                      status="cancelled"
+                      ret={here}
+                      className="btn-ghost flex-1 text-bad"
+                      confirm="Cancelar este agendamento?"
+                    >
                       Cancelar
                     </StatusButton>
                   </div>
@@ -398,14 +384,17 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
           </aside>
         ) : (
           <aside className="card flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-[20px] p-5">
-            <span className="eyebrow text-brand">DO DIA</span>
+            <span className="eyebrow text-brand">HORÁRIOS DO DIA</span>
             {list.length === 0 && <p className="text-sm text-muted">Nenhum agendamento.</p>}
+            {list.length > 0 && ymd >= today && (
+              <p className="text-xs text-muted">Use &quot;Lembrar&quot; para mandar o lembrete pronto no WhatsApp do cliente.</p>
+            )}
             {list.map((a) => (
+              <div key={a.id} className="flex items-center gap-3 border-b border-line pb-3 last:border-0">
               <Link
-                key={a.id}
                 href={`${here}&sel=${a.id}`}
                 scroll={false}
-                className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-0"
+                className="flex min-w-0 flex-1 items-center justify-between gap-3"
               >
                 <span className="flex min-w-0 flex-col">
                   <b className="truncate text-sm">
@@ -417,6 +406,22 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                 </span>
                 <StatusPill status={a.status} />
               </Link>
+              {a.status === "scheduled" && ymd >= today && (
+                <ReminderLink
+                  compact
+                  phone={a.client_phone}
+                  text={reminderText({
+                    clientName: a.client_name,
+                    shopName: shop.name,
+                    ymd,
+                    time: minutesToTime(minutesInTz(new Date(a.starts_at), tz)),
+                    service: a.services?.name ?? "",
+                    barber: barbers.find((b) => b.id === a.barber_id)?.name ?? "",
+                    today,
+                  })}
+                />
+              )}
+              </div>
             ))}
           </aside>
         )}
@@ -462,19 +467,23 @@ function StatusButton({
   ret,
   className,
   children,
+  confirm,
 }: {
   id: string;
   status: string;
   ret: string;
   className: string;
   children: React.ReactNode;
+  confirm?: string;
 }) {
   return (
     <form action={setAppointmentStatus} className="flex flex-1">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
       <input type="hidden" name="return" value={`${ret}&sel=${id}`} />
-      <button className={`${className} w-full`}>{children}</button>
+      <SubmitButton className={`${className} w-full`} confirm={confirm}>
+        {children}
+      </SubmitButton>
     </form>
   );
 }

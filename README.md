@@ -14,6 +14,28 @@ npm run dev
 
 Abra http://localhost:3000.
 
+### Banco local completo (opcional)
+
+Com Docker instalado, dá para rodar o Supabase inteiro na sua máquina:
+
+```bash
+npx supabase start          # sobe banco, login e e-mails de teste (http://127.0.0.1:54324)
+npx supabase db reset       # recria o banco aplicando supabase/migrations
+```
+
+Use a URL e a chave que o `supabase start` mostrar no `.env.local`.
+
+### Teste ponta a ponta
+
+Com o app rodando contra o banco local (`npm run build && npm start`) e o Playwright instalado:
+
+```bash
+npx supabase db reset && node scripts/e2e.cjs
+```
+
+O script cria admin e cliente, cadastra serviços, barbeiros e horários, agenda, cancela,
+marca atendimento, cria agendamento de balcão, folga, exporta CSV e salva capturas de tela em `e2e-screens/`.
+
 ## Banco de dados
 
 As migrações ficam em `supabase/migrations/`. Papéis de usuário:
@@ -48,4 +70,5 @@ update public.profiles set role = 'admin' where id = '<id do usuário>';
 1. Escopo do MVP e banco de dados (feito)
 2. App do cliente para agendar (feito)
 3. Painel de admin (feito)
-4. Extras (lembretes por WhatsApp, pagamentos)
+4. Lembretes: arquivo de agenda com alarme 1h antes para o cliente e lembrete pronto no WhatsApp para a barbearia (feito)
+5. Próximos: envio automático de lembretes (WhatsApp/e-mail) e pagamento online

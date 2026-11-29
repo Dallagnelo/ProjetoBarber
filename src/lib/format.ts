@@ -31,3 +31,28 @@ export function parsePriceToCents(value: string) {
   const n = Number(value.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }
+
+/** Mantem so digitos; devolve null se vazio */
+export function normalizePhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 13);
+  return digits || null;
+}
+
+/** "11900000000" -> "(11) 9 0000-0000" */
+export function formatPhone(value: string | null | undefined) {
+  if (!value) return "";
+  let d = value.replace(/\D/g, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return value;
+}
+
+/** Link do WhatsApp com mensagem pronta (assume Brasil quando sem DDI) */
+export function whatsappLink(phone: string | null | undefined, text: string) {
+  if (!phone) return null;
+  let d = phone.replace(/\D/g, "");
+  if (d.length < 10) return null;
+  if (!(d.length >= 12 && d.startsWith("55"))) d = `55${d}`;
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+}

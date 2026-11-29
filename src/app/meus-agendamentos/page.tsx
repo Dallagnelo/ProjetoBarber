@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, BottomNav, MobileShell, StatusPill } from "@/components/ui";
-import { RepeatIcon, NextIcon } from "@/components/icons";
+import { CalendarIcon, NextIcon, RepeatIcon } from "@/components/icons";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { formatTime, nowMs, shortDate, ymdInTz } from "@/lib/time";
@@ -117,6 +118,15 @@ async function Content({ searchParams }: Pick<PageProps<"/meus-agendamentos">, "
               </div>
               {(highlight || tab === "historico") && <StatusPill status={a.status} />}
             </div>
+            {tab === "proximos" && (
+              <a
+                href={`/meus-agendamentos/calendario/${a.id}`}
+                className="flex items-center gap-2 text-[13px] font-semibold text-brand"
+              >
+                <CalendarIcon size={16} />
+                Salvar na agenda do celular
+              </a>
+            )}
             {tab === "proximos" &&
               (canChange ? (
                 <div className="flex gap-2">
@@ -128,7 +138,9 @@ async function Content({ searchParams }: Pick<PageProps<"/meus-agendamentos">, "
                   </Link>
                   <form action={cancelAppointment} className="flex flex-1">
                     <input type="hidden" name="id" value={a.id} />
-                    <button className="btn-ghost w-full">Cancelar</button>
+                    <SubmitButton className="btn-ghost w-full" pendingText="Cancelando..." confirm="Cancelar este agendamento?">
+                      Cancelar
+                    </SubmitButton>
                   </form>
                 </div>
               ) : (

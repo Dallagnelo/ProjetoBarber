@@ -160,7 +160,9 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
               <div className="h-2 rounded bg-line">
                 <div className="h-2 rounded bg-brand" style={{ width: `${(b.value / maxBarber) * 100}%` }} />
               </div>
-              <span className="text-xs text-muted">{b.count} atendimentos</span>
+              <span className="text-xs text-muted">
+                {b.count} {b.count === 1 ? "atendimento" : "atendimentos"}
+              </span>
             </div>
           ))}
         </section>

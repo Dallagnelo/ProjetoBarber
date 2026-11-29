@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, LogoMark, MobileShell } from "@/components/ui";
 import { BackIcon } from "@/components/icons";
@@ -84,7 +85,14 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
             className="field"
           />
         </label>
-        <button className="btn-primary mt-2">{cadastro ? "Criar conta" : "Entrar"}</button>
+        {!cadastro && (
+          <Link href="/recuperar-senha" className="self-end text-[13px] font-semibold text-brand">
+            Esqueci minha senha
+          </Link>
+        )}
+        <SubmitButton className="btn-primary mt-2" pendingText={cadastro ? "Criando conta..." : "Entrando..."}>
+          {cadastro ? "Criar conta" : "Entrar"}
+        </SubmitButton>
       </form>
 
       <p className="text-center text-sm text-muted">

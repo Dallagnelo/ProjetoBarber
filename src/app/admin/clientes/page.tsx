@@ -1,4 +1,5 @@
 import { Alert, Avatar } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { shortDate, ymdInTz } from "@/lib/time";
@@ -108,7 +109,11 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                         <option value="barber">Barbeiro</option>
                         <option value="admin">Admin</option>
                       </select>
-                      {p.id !== userId && <button className="text-[13px] font-semibold text-brand">Salvar</button>}
+                      {p.id !== userId && (
+                        <SubmitButton className="text-[13px] font-semibold text-brand" pendingText="...">
+                          Salvar
+                        </SubmitButton>
+                      )}
                     </form>
                   </td>
                 </tr>

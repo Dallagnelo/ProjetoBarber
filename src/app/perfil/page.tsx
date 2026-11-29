@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, Avatar, BottomNav, MobileShell } from "@/components/ui";
 import { LogoutIcon } from "@/components/icons";
@@ -23,6 +24,7 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7">
       <h1 className="font-display m-0 text-[44px] leading-[0.95]">MEU PERFIL</h1>
       {params.ok === "1" && <Alert kind="ok">Dados atualizados.</Alert>}
+      {params.ok === "senha" && <Alert kind="ok">Senha alterada com sucesso.</Alert>}
       <div className="flex items-center gap-3.5">
         <Avatar name={profile.full_name || "?"} active />
         <div className="flex flex-col">
@@ -42,7 +44,7 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
           <span className="label">WhatsApp</span>
           <input name="phone" type="tel" defaultValue={profile.phone ?? ""} className="field" />
         </label>
-        <button className="btn-primary-sm self-start">Salvar</button>
+        <SubmitButton className="btn-primary-sm self-start">Salvar</SubmitButton>
       </form>
 
       {profile.role !== "client" && (

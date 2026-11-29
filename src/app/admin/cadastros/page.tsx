@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { Alert, Avatar } from "@/components/ui";
 import { PlusIcon } from "@/components/icons";
 import { getShop, requireAdmin } from "@/lib/auth";
@@ -146,8 +147,53 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               </tbody>
             </table>
           </section>
-          {(isNew || editId) && (
+          {isNew || editId ? (
             <ServiceForm service={services?.find((s) => s.id === editId) ?? null} />
+          ) : (
+            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+              <section className="card flex flex-col gap-3 rounded-[20px] p-5">
+                <b className="text-[15px]">Horário de funcionamento</b>
+                {summarizeHours(hours ?? []).map((h) => (
+                  <div key={h.d} className="flex justify-between gap-3 text-sm">
+                    <span className="text-muted">{h.d}</span>
+                    <b className="text-right">{h.t}</b>
+                  </div>
+                ))}
+                <Link href="/admin/cadastros?aba=horarios" className="btn-ghost mt-1">
+                  Alterar horários
+                </Link>
+              </section>
+              <section className="card flex flex-col gap-3 rounded-[20px] p-5">
+                <div className="flex items-center justify-between">
+                  <b className="text-[15px]">Próximas folgas</b>
+                  <Link
+                    href="/admin/cadastros?aba=folgas"
+                    aria-label="Adicionar folga"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-ink"
+                  >
+                    <PlusIcon size={16} />
+                  </Link>
+                </div>
+                {!offs?.length && <p className="text-sm text-muted">Nenhuma folga marcada.</p>}
+                {offs?.slice(0, 4).map((o) => {
+                  const b = barbers?.find((x) => x.id === o.barber_id);
+                  const sd = ymdInTz(new Date(o.starts_at), tz);
+                  const ed = ymdInTz(new Date(new Date(o.ends_at).getTime() - 1), tz);
+                  return (
+                    <div key={o.id} className="flex items-center gap-3">
+                      <Avatar name={b?.name ?? "?"} size={36} />
+                      <div className="flex min-w-0 flex-col">
+                        <b className="text-sm">{b?.name}</b>
+                        <span className="truncate text-xs text-muted">
+                          {sd === ed ? longDate(sd) : `${longDate(sd)} a ${longDate(ed)}`}
+                          {o.reason ? ` · ${o.reason}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
           )}
         </div>
       )}
@@ -229,7 +275,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                   </div>
                   <form action={deleteTimeOff}>
                     <input type="hidden" name="id" value={o.id} />
-                    <button className="text-[13px] font-semibold text-bad">Remover</button>
+                    <SubmitButton className="text-[13px] font-semibold text-bad" pendingText="Removendo..." confirm="Remover esta folga?">Remover</SubmitButton>
                   </form>
                 </div>
               );
@@ -268,7 +314,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 <input name="reason" placeholder="Férias, feriado, consulta..." className="field" />
               </Field>
               <p className="text-xs text-muted">Sem horário, a folga vale o dia inteiro.</p>
-              <button className="btn-primary-sm">Salvar folga</button>
+              <SubmitButton className="btn-primary-sm">Salvar folga</SubmitButton>
             </form>
           </section>
         </div>
@@ -318,7 +364,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 />
               </Field>
             </div>
-            <button className="btn-primary-sm self-start">Salvar</button>
+            <SubmitButton className="btn-primary-sm self-start">Salvar</SubmitButton>
           </form>
         </section>
       )}
@@ -403,7 +449,7 @@ function ServiceForm({
           <input type="checkbox" name="active" defaultChecked={service?.active ?? true} className="h-4 w-4 accent-[#FFC700]" />
           Ativo (aparece para os clientes)
         </label>
-        <button className="btn-primary-sm">Salvar serviço</button>
+        <SubmitButton className="btn-primary-sm">Salvar serviço</SubmitButton>
       </form>
     </Panel>
   );
@@ -460,7 +506,7 @@ function BarberForm({
           <input type="checkbox" name="active" defaultChecked={barber?.active ?? true} className="h-4 w-4 accent-[#FFC700]" />
           Ativo (aparece para os clientes)
         </label>
-        <button className="btn-primary-sm">Salvar barbeiro</button>
+        <SubmitButton className="btn-primary-sm">Salvar barbeiro</SubmitButton>
         {!barber && (
           <p className="text-xs text-muted">Depois de salvar, cadastre o horário de trabalho na aba Horários.</p>
         )}
@@ -543,8 +589,31 @@ function HoursEditor({
           <input type="checkbox" name="all" className="h-4 w-4 accent-[#FFC700]" />
           Aplicar este horário a todos os barbeiros
         </label>
-        <button className="btn-primary-sm mt-3 self-start">Salvar horários</button>
+        <SubmitButton className="btn-primary-sm mt-3 self-start">Salvar horários</SubmitButton>
       </form>
     </div>
   );
+}
+
+/** Resume o expediente da barbearia: "Segunda a sexta 09:00 às 19:00" */
+function summarizeHours(hours: { weekday: number; start_time: string; end_time: string }[]) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const per = order.map((wd) => {
+    const r = hours.filter((h) => h.weekday === wd);
+    if (!r.length) return { wd, t: "Fechado" };
+    const start = r.map((h) => h.start_time.slice(0, 5)).sort()[0];
+    const end = r.map((h) => h.end_time.slice(0, 5)).sort().at(-1)!;
+    return { wd, t: `${start} às ${end}` };
+  });
+  const out: { d: string; t: string }[] = [];
+  let i = 0;
+  while (i < per.length) {
+    let j = i;
+    while (j + 1 < per.length && per[j + 1].t === per[i].t) j++;
+    const a = WEEKDAY_LONG[per[i].wd];
+    const b = WEEKDAY_LONG[per[j].wd];
+    out.push({ d: i === j ? a : `${a} a ${b.toLowerCase()}`, t: per[i].t });
+    i = j + 1;
+  }
+  return hours.length ? out : [{ d: "Ainda não definido", t: "—" }];
 }

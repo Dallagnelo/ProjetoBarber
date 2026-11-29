@@ -8,6 +8,8 @@ const bebas = Bebas_Neue({ variable: "--font-bebas", weight: "400", subsets: ["l
 export const metadata: Metadata = {
   title: "AppBarber",
   description: "Agende seu horário na barbearia",
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "AppBarber", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

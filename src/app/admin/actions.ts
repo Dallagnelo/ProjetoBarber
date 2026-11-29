@@ -183,7 +183,18 @@ export async function addTimeOff(formData: FormData) {
     })),
   );
   if (error) back(ret, { erro: "Não foi possível salvar a folga." });
-  back(ret, { ok: "Folga cadastrada." });
+  const { count } = await supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .in("barber_id", ids)
+    .eq("status", "scheduled")
+    .lt("starts_at", endsAt.toISOString())
+    .gt("ends_at", startsAt.toISOString());
+  back(ret, {
+    ok: count
+      ? `Folga cadastrada. Atenção: ${count} ${count === 1 ? "cliente já tinha" : "clientes já tinham"} horário nesse período. Veja na agenda e avise.`
+      : "Folga cadastrada.",
+  });
 }
 
 export async function deleteTimeOff(formData: FormData) {
