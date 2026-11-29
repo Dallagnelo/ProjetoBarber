@@ -36,6 +36,58 @@ export type Database = {
   };
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          body: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          product_id: string | null;
+          recipients: number;
+          title: string;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          product_id?: string | null;
+          recipients?: number;
+          title: string;
+          url?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          product_id?: string | null;
+          recipients?: number;
+          title?: string;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments: {
         Row: {
           barber_id: string;
@@ -174,6 +226,74 @@ export type Database = {
           },
         ];
       };
+      notifications: {
+        Row: {
+          announcement_id: string | null;
+          appointment_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          push_sent_at: string | null;
+          push_status: string | null;
+          read_at: string | null;
+          title: string;
+          url: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          announcement_id?: string | null;
+          appointment_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          push_sent_at?: string | null;
+          push_status?: string | null;
+          read_at?: string | null;
+          title: string;
+          url?: string | null;
+          user_id: string;
+        };
+        Update: {
+          announcement_id?: string | null;
+          appointment_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          push_sent_at?: string | null;
+          push_status?: string | null;
+          read_at?: string | null;
+          title?: string;
+          url?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_announcement_id_fkey";
+            columns: ["announcement_id"];
+            isOneToOne: false;
+            referencedRelation: "announcements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_categories: {
         Row: {
           created_at: string;
@@ -275,6 +395,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          user_agent: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          user_agent?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          user_agent?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       services: {
         Row: {
           active: boolean;
@@ -316,7 +475,10 @@ export type Database = {
           max_days_ahead: number;
           min_cancel_hours: number;
           name: string;
+          notify_new_products: boolean;
           phone: string | null;
+          remind_2h: boolean;
+          remind_day_before: boolean;
           slot_interval_minutes: number;
           timezone: string;
           updated_at: string;
@@ -328,7 +490,10 @@ export type Database = {
           max_days_ahead?: number;
           min_cancel_hours?: number;
           name?: string;
+          notify_new_products?: boolean;
           phone?: string | null;
+          remind_2h?: boolean;
+          remind_day_before?: boolean;
           slot_interval_minutes?: number;
           timezone?: string;
           updated_at?: string;
@@ -339,7 +504,10 @@ export type Database = {
           max_days_ahead?: number;
           min_cancel_hours?: number;
           name?: string;
+          notify_new_products?: boolean;
           phone?: string | null;
+          remind_2h?: boolean;
+          remind_day_before?: boolean;
           slot_interval_minutes?: number;
           timezone?: string;
           updated_at?: string;
@@ -425,6 +593,54 @@ export type Database = {
         }[];
       };
       cancel_my_appointment: { Args: { p_id: string }; Returns: undefined };
+      claim_pending_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          announcement_id: string | null;
+          appointment_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          push_sent_at: string | null;
+          push_status: string | null;
+          read_at: string | null;
+          title: string;
+          url: string | null;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "notifications";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      enqueue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      mark_notifications_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      push_config: { Args: Record<PropertyKey, never>; Returns: Json };
+      save_push_subscription: {
+        Args: {
+          p_auth: string;
+          p_endpoint: string;
+          p_p256dh: string;
+          p_user_agent: string;
+        };
+        Returns: undefined;
+      };
+      send_announcement: {
+        Args: {
+          p_body: string;
+          p_kind?: string;
+          p_product_id?: string;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: number;
+      };
     };
     Enums: {
       appointment_status: "scheduled" | "completed" | "cancelled" | "no_show";

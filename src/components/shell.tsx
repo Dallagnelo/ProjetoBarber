@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BagIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
+import { BagIcon, BellIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
 import { LogoMark } from "./ui";
 import { getSession } from "@/lib/auth";
 
@@ -96,6 +96,7 @@ export function TopNav({ active }: { active?: NavKey }) {
           <Suspense fallback={null}>
             <StaffLink />
           </Suspense>
+          <NotificationBell className="ml-2" />
           <Link href="/agendar" className="btn-primary-sm ml-3">
             Agendar horário
           </Link>
@@ -124,5 +125,39 @@ export function MobileShell({
       <TopNav active={active} />
       <div className={`mx-auto flex w-full max-w-md flex-1 flex-col ${max} lg:px-3 lg:py-6`}>{children}</div>
     </div>
+  );
+}
+
+/** Sininho com o numero de avisos nao lidos (so para quem esta logado) */
+export function NotificationBell({ className = "" }: { className?: string }) {
+  return (
+    <Suspense fallback={null}>
+      <Bell className={className} />
+    </Suspense>
+  );
+}
+
+async function Bell({ className }: { className: string }) {
+  const { supabase, userId } = await getSession();
+  if (!userId) return null;
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .is("read_at", null);
+  const n = count ?? 0;
+  return (
+    <Link
+      href="/notificacoes"
+      aria-label={n ? `Notificações, ${n} não lidas` : "Notificações"}
+      className={`relative flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card text-bone hover:border-line-2 ${className}`}
+    >
+      <BellIcon size={20} />
+      {n > 0 && (
+        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-ink ring-2 ring-ink">
+          {n > 9 ? "9+" : n}
+        </span>
+      )}
+    </Link>
   );
 }

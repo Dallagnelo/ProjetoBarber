@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Alert, Avatar } from "@/components/ui";
 import { BottomNav, MobileShell } from "@/components/shell";
 import { LogoutIcon } from "@/components/icons";
+import { PushCard } from "@/components/push";
 import { requireUser } from "@/lib/auth";
 import { updateProfile } from "./actions";
 
@@ -35,6 +36,8 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
           </span>
         </div>
       </div>
+
+      <PushCard />
 
       <form action={updateProfile} className="flex flex-col gap-3">
         <label className="flex flex-col gap-2">

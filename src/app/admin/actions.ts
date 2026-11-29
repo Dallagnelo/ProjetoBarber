@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getShop, requireAdmin, requireStaff } from "@/lib/auth";
-import { parsePriceToCents } from "@/lib/format";
+import { formatPrice as formatPriceBRL, parsePriceToCents } from "@/lib/format";
 import { isYmd, timeToMinutes, zonedToUtc } from "@/lib/time";
 import type { Enums } from "@/lib/supabase/database.types";
 
@@ -276,6 +276,16 @@ export async function saveProduct(formData: FormData) {
     const { data, error } = await supabase.from("products").insert(row).select("id").single();
     if (error || !data) back(reopen, { erro: "Não foi possível salvar o produto." });
     productId = data!.id;
+    // produto novo na vitrine: avisa os clientes (se marcado)
+    if (row.active && formData.get("notify") === "on") {
+      await supabase.rpc("send_announcement", {
+        p_title: "Novidade na vitrine",
+        p_body: `${row.name} chegou por ${formatPriceBRL(row.price_cents)}. Confira!`,
+        p_url: "/produtos",
+        p_kind: "product",
+        p_product_id: productId,
+      });
+    }
   }
 
   const file = formData.get("image");
@@ -361,4 +371,39 @@ export async function deleteCategory(formData: FormData) {
   const { error } = await supabase.from("product_categories").delete().eq("id", str(formData, "id"));
   if (error) back(ret, { erro: "Não foi possível excluir a categoria." });
   back(ret, { ok: "Categoria excluída. Os produtos dela ficaram sem categoria." });
+}
+
+// ---------------- Notificacoes ----------------
+export async function saveNotificationSettings(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/notificacoes";
+  const { error } = await supabase
+    .from("shop_settings")
+    .update({
+      remind_day_before: formData.get("remind_day_before") === "on",
+      remind_2h: formData.get("remind_2h") === "on",
+      notify_new_products: formData.get("notify_new_products") === "on",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) back(ret, { erro: "Não foi possível salvar as regras." });
+  back(ret, { ok: "Regras de notificação salvas." });
+}
+
+const LINKS = ["/", "/produtos", "/agendar", "/meus-agendamentos", "/notificacoes"];
+
+export async function sendAnnouncement(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/notificacoes";
+  const title = str(formData, "title").slice(0, 80);
+  const body = str(formData, "body").slice(0, 300);
+  const url = str(formData, "url");
+  if (!title || !body) back(`${ret}?novo=1`, { erro: "Preencha o título e a mensagem." });
+  const { data, error } = await supabase.rpc("send_announcement", {
+    p_title: title,
+    p_body: body,
+    p_url: LINKS.includes(url) ? url : "/notificacoes",
+  });
+  if (error) back(`${ret}?novo=1`, { erro: "Não foi possível enviar o aviso." });
+  back(ret, { ok: `Aviso enviado para ${data ?? 0} ${data === 1 ? "pessoa" : "pessoas"}. Chega em até 1 minuto.` });
 }

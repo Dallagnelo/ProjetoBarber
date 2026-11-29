@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/ui";
-import { BottomNav, MobileShell } from "@/components/shell";
+import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { PlusIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
+import { PushBanner } from "@/components/push";
 import { getSession, getShop } from "@/lib/auth";
 import { firstName, formatDuration, formatPrice } from "@/lib/format";
 import { formatTime, shortDate, ymdInTz } from "@/lib/time";
@@ -51,7 +52,9 @@ async function HomeContent() {
       : Promise.resolve(null),
     supabase
       .from("products")
-      .select("id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)")
+      .select(
+        "id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)",
+      )
       .eq("active", true)
       .eq("in_stock", true)
       .order("sort_order")
@@ -86,16 +89,27 @@ async function HomeContent() {
             )}
           </div>
         </div>
-        {profile && profile.role !== "client" ? (
-          <Link href="/admin" className="text-[13px] font-semibold text-brand">
-            Painel
-          </Link>
-        ) : !profile ? (
-          <Link href="/login" className="text-[13px] font-semibold text-brand">
-            Entrar
-          </Link>
-        ) : null}
+        <div className="flex items-center gap-3">
+          {profile && profile.role !== "client" ? (
+            <Link
+              href="/admin"
+              className="text-[13px] font-semibold text-brand"
+            >
+              Painel
+            </Link>
+          ) : !profile ? (
+            <Link
+              href="/login"
+              className="text-[13px] font-semibold text-brand"
+            >
+              Entrar
+            </Link>
+          ) : null}
+          {profile && <NotificationBell className="lg:hidden" />}
+        </div>
       </header>
+
+      {profile && <PushBanner />}
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-8">
         {nextAppt ? (
@@ -190,7 +204,10 @@ async function HomeContent() {
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
             <h2 className="font-display m-0 text-[26px]">PRODUTOS</h2>
-            <Link href="/produtos" className="text-[13px] font-semibold text-brand">
+            <Link
+              href="/produtos"
+              className="text-[13px] font-semibold text-brand"
+            >
               Ver vitrine
             </Link>
           </div>
@@ -205,7 +222,6 @@ async function HomeContent() {
           </div>
         </section>
       )}
-
     </main>
   );
 }

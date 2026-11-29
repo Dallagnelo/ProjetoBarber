@@ -4,7 +4,7 @@ import { Modal } from "@/components/modal";
 import { ImageIcon, PlusIcon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui";
-import { requireAdmin } from "@/lib/auth";
+import { getShop, requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../actions";
@@ -21,7 +21,8 @@ export default function ProdutosAdminPage({ searchParams }: PageProps<"/admin/pr
 async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "searchParams">) {
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
-  const { supabase } = await requireAdmin();
+  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
+  const notifyDefault = shop.notify_new_products;
   const [{ data: products }, { data: cats }] = await Promise.all([
     supabase.from("products").select("*").order("sort_order").order("name"),
     supabase.from("product_categories").select("*").order("sort_order").order("name"),
@@ -223,6 +224,17 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
               />
               Mostrar na vitrine
             </label>
+            {!editing && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="notify"
+                  defaultChecked={notifyDefault}
+                  className="h-4 w-4 accent-[#FFC700]"
+                />
+                Avisar os clientes sobre este produto
+              </label>
+            )}
             <SubmitButton className="btn-primary-sm mt-1" pendingText="Salvando...">
               Salvar produto
             </SubmitButton>

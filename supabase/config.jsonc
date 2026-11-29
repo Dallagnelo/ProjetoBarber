@@ -465,6 +465,13 @@
     // },
   },
 
+  // Funcao chamada pelo pg_cron com cabecalho secreto (sem login de usuario)
+  "functions": {
+    "push-dispatch": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
