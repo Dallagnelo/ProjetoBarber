@@ -1,0 +1,234 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getShop, requireAdmin, requireStaff } from "@/lib/auth";
+import { parsePriceToCents } from "@/lib/format";
+import { isYmd, timeToMinutes, zonedToUtc } from "@/lib/time";
+import type { Enums } from "@/lib/supabase/database.types";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+function back(path: string, params: Record<string, string>): never {
+  const qs = new URLSearchParams(params).toString();
+  redirect(`${path}${path.includes("?") ? "&" : "?"}${qs}`);
+}
+
+function safePath(value: string, fallback: string) {
+  return value.startsWith("/admin") ? value : fallback;
+}
+
+// ---------------- Agenda ----------------
+
+export async function setAppointmentStatus(formData: FormData) {
+  const { supabase } = await requireStaff();
+  const id = str(formData, "id");
+  const status = str(formData, "status") as Enums<"appointment_status">;
+  const ret = safePath(str(formData, "return"), "/admin");
+  if (!["scheduled", "completed", "cancelled", "no_show"].includes(status)) back(ret, { erro: "Status inválido" });
+  const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
+  if (error) back(ret, { erro: error.code === "23P01" ? "Já existe outro horário nesse intervalo." : "Não foi possível salvar." });
+  back(ret, { ok: "Agendamento atualizado." });
+}
+
+export async function createWalkIn(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const shop = await getShop();
+  const ymd = str(formData, "date");
+  const time = str(formData, "time");
+  const ret = `/admin?data=${ymd}`;
+  if (!isYmd(ymd) || !/^\d{2}:\d{2}$/.test(time)) back(`${ret}&novo=1`, { erro: "Data ou horário inválido." });
+  const start = zonedToUtc(ymd, timeToMinutes(time), shop.timezone);
+  const { error } = await supabase.from("appointments").insert({
+    client_name: str(formData, "client_name") || "Cliente",
+    client_phone: str(formData, "client_phone") || null,
+    barber_id: str(formData, "barber_id"),
+    service_id: str(formData, "service_id"),
+    starts_at: start.toISOString(),
+    ends_at: start.toISOString(),
+    price_cents: 0,
+    notes: str(formData, "notes") || null,
+  });
+  if (error) {
+    back(`${ret}&novo=1`, {
+      erro: error.code === "23P01" ? "Esse barbeiro já tem cliente nesse horário." : "Não foi possível agendar.",
+    });
+  }
+  back(ret, { ok: "Agendamento criado." });
+}
+
+// ---------------- Servicos ----------------
+
+export async function saveService(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(formData, "id");
+  const price = parsePriceToCents(str(formData, "price"));
+  const duration = Number(str(formData, "duration"));
+  const ret = "/admin/cadastros?aba=servicos";
+  if (!str(formData, "name") || !Number.isFinite(price) || price < 0 || !(duration >= 5 && duration <= 480)) {
+    back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Preencha nome, preço e duração (5 a 480 min)." });
+  }
+  const row = {
+    name: str(formData, "name"),
+    description: str(formData, "description") || null,
+    price_cents: price,
+    duration_minutes: duration,
+    sort_order: Number(str(formData, "sort_order")) || 0,
+    active: formData.get("active") === "on",
+  };
+  const { error } = id
+    ? await supabase.from("services").update(row).eq("id", id)
+    : await supabase.from("services").insert(row);
+  if (error) back(ret, { erro: "Não foi possível salvar o serviço." });
+  back(ret, { ok: "Serviço salvo." });
+}
+
+// ---------------- Barbeiros ----------------
+
+export async function saveBarber(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  let id = str(formData, "id");
+  const ret = "/admin/cadastros?aba=barbeiros";
+  if (!str(formData, "name")) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Informe o nome." });
+  const profileId = str(formData, "profile_id") || null;
+  const row = {
+    name: str(formData, "name"),
+    bio: str(formData, "bio") || null,
+    active: formData.get("active") === "on",
+    profile_id: profileId,
+  };
+  if (id) {
+    const { error } = await supabase.from("barbers").update(row).eq("id", id);
+    if (error) back(ret, { erro: "Não foi possível salvar. Essa conta já pode estar ligada a outro barbeiro." });
+  } else {
+    const { data, error } = await supabase.from("barbers").insert(row).select("id").single();
+    if (error || !data) back(ret, { erro: "Não foi possível salvar o barbeiro." });
+    id = data.id;
+  }
+  // conta ligada vira "barbeiro" (sem rebaixar admin)
+  if (profileId) {
+    await supabase.from("profiles").update({ role: "barber" }).eq("id", profileId).eq("role", "client");
+  }
+  // servicos que o barbeiro faz (nenhum marcado = todos)
+  const serviceIds = formData.getAll("services").map(String).filter(Boolean);
+  await supabase.from("barber_services").delete().eq("barber_id", id);
+  if (serviceIds.length) {
+    await supabase.from("barber_services").insert(serviceIds.map((service_id) => ({ barber_id: id, service_id })));
+  }
+  back(ret, { ok: "Barbeiro salvo." });
+}
+
+// ---------------- Horarios ----------------
+
+export async function saveWorkingHours(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const barberId = str(formData, "barber_id");
+  const ret = `/admin/cadastros?aba=horarios&barbeiro=${barberId}`;
+  const rows: { barber_id: string; weekday: number; start_time: string; end_time: string }[] = [];
+  for (let wd = 0; wd < 7; wd++) {
+    if (formData.get(`on_${wd}`) !== "on") continue;
+    const s1 = str(formData, `s1_${wd}`);
+    const e1 = str(formData, `e1_${wd}`);
+    const s2 = str(formData, `s2_${wd}`);
+    const e2 = str(formData, `e2_${wd}`);
+    if (s1 && e1) {
+      if (e1 <= s1) back(ret, { erro: "O fim do expediente precisa ser depois do início." });
+      rows.push({ barber_id: barberId, weekday: wd, start_time: s1, end_time: e1 });
+    }
+    if (s2 && e2) {
+      if (e2 <= s2 || (e1 && s2 < e1)) back(ret, { erro: "O segundo período precisa começar depois do primeiro." });
+      rows.push({ barber_id: barberId, weekday: wd, start_time: s2, end_time: e2 });
+    }
+  }
+  const targets =
+    formData.get("all") === "on"
+      ? ((await supabase.from("barbers").select("id")).data ?? []).map((b) => b.id)
+      : [barberId];
+  for (const target of targets) {
+    await supabase.from("working_hours").delete().eq("barber_id", target);
+    if (rows.length) {
+      const { error } = await supabase
+        .from("working_hours")
+        .insert(rows.map((r) => ({ ...r, barber_id: target })));
+      if (error) back(ret, { erro: "Não foi possível salvar os horários." });
+    }
+  }
+  back(ret, { ok: targets.length > 1 ? "Horários salvos para todos os barbeiros." : "Horários salvos." });
+}
+
+// ---------------- Folgas ----------------
+
+export async function addTimeOff(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const shop = await getShop();
+  const ret = "/admin/cadastros?aba=folgas";
+  const from = str(formData, "from");
+  const to = str(formData, "to") || from;
+  const startTime = str(formData, "start_time");
+  const endTime = str(formData, "end_time");
+  if (!isYmd(from) || !isYmd(to) || to < from) back(ret, { erro: "Datas inválidas." });
+  const partial = Boolean(startTime && endTime);
+  const startsAt = zonedToUtc(from, partial ? timeToMinutes(startTime) : 0, shop.timezone);
+  const endsAt = zonedToUtc(to, partial ? timeToMinutes(endTime) : 24 * 60, shop.timezone);
+  if (endsAt <= startsAt) back(ret, { erro: "O fim precisa ser depois do início." });
+
+  const who = str(formData, "barber_id");
+  const ids =
+    who === "todos" ? ((await supabase.from("barbers").select("id")).data ?? []).map((b) => b.id) : [who];
+  const { error } = await supabase.from("time_off").insert(
+    ids.map((barber_id) => ({
+      barber_id,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      reason: str(formData, "reason") || null,
+    })),
+  );
+  if (error) back(ret, { erro: "Não foi possível salvar a folga." });
+  back(ret, { ok: "Folga cadastrada." });
+}
+
+export async function deleteTimeOff(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("time_off").delete().eq("id", str(formData, "id"));
+  back("/admin/cadastros?aba=folgas", { ok: "Folga removida." });
+}
+
+// ---------------- Barbearia ----------------
+
+export async function saveShop(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = "/admin/cadastros?aba=barbearia";
+  const interval = Number(str(formData, "slot_interval_minutes"));
+  const minCancel = Number(str(formData, "min_cancel_hours"));
+  const maxDays = Number(str(formData, "max_days_ahead"));
+  if (!(interval >= 5 && interval <= 120) || !(minCancel >= 0) || !(maxDays >= 1 && maxDays <= 365)) {
+    back(ret, { erro: "Confira os números das regras de agendamento." });
+  }
+  const { error } = await supabase
+    .from("shop_settings")
+    .update({
+      name: str(formData, "name") || "Barbearia",
+      phone: str(formData, "phone") || null,
+      address: str(formData, "address") || null,
+      slot_interval_minutes: interval,
+      min_cancel_hours: minCancel,
+      max_days_ahead: maxDays,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) back(ret, { erro: "Não foi possível salvar." });
+  back(ret, { ok: "Dados da barbearia salvos." });
+}
+
+// ---------------- Clientes / papeis ----------------
+
+export async function setRole(formData: FormData) {
+  const { supabase, userId } = await requireAdmin();
+  const id = str(formData, "id");
+  const role = str(formData, "role") as Enums<"user_role">;
+  const ret = "/admin/clientes";
+  if (!["client", "barber", "admin"].includes(role)) back(ret, { erro: "Papel inválido." });
+  if (id === userId && role !== "admin") back(ret, { erro: "Você não pode remover seu próprio acesso de admin." });
+  const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
+  if (error) back(ret, { erro: "Não foi possível alterar o papel." });
+  back(ret, { ok: "Papel atualizado." });
+}
