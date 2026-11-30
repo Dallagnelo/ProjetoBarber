@@ -8,11 +8,12 @@ import { LockIcon, LogoutIcon, NextIcon } from "@/components/icons";
 import { PushCard } from "@/components/push";
 import { requireUser } from "@/lib/auth";
 import { updateProfile } from "./actions";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function PerfilPage({ searchParams }: PageProps<"/perfil">) {
   return (
     <MobileShell active="perfil" size="narrow">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
       <BottomNav active="perfil" />

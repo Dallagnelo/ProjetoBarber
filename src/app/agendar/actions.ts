@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { clearSavedScreens } from "@/lib/fresh";
 import { getShop, requireUser } from "@/lib/auth";
 import { barberSlots } from "@/lib/slots";
 import { addDays, minutesInTz, ymdInTz } from "@/lib/time";
@@ -103,6 +104,7 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
     await supabase.rpc("cancel_my_appointment", { p_id: input.rescheduleId });
   }
 
+  clearSavedScreens();
   redirect(`/meus-agendamentos?ok=${input.rescheduleId ? "remarcado" : "agendado"}`);
 }
 
@@ -122,6 +124,7 @@ export async function joinWaitlist(input: {
     service_ids: input.serviceIds.slice(0, 6),
   });
   if (error && error.code !== "23505") return { error: "Não foi possível entrar na lista de espera." };
+  clearSavedScreens();
   return { error: null };
 }
 

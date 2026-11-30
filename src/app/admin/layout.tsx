@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/ui";
 import { AdminNav } from "./nav";
 import { AdminUser } from "./user";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -28,7 +29,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <Suspense fallback={<main className="px-5 py-7 text-muted lg:px-8">Carregando...</main>}>
+        <Suspense fallback={<PageSkeleton variant="admin" />}>
           {children}
         </Suspense>
       </div>

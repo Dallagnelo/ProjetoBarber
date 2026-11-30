@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { clearSavedScreens } from "@/lib/fresh";
 
 export async function savePushSubscription(sub: {
   endpoint: string;
@@ -26,4 +27,5 @@ export async function removePushSubscription(endpoint: string) {
 export async function markAllRead() {
   const supabase = await createClient();
   await supabase.rpc("mark_notifications_read");
+  clearSavedScreens();
 }

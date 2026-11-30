@@ -4,11 +4,15 @@ import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { ProductCard } from "@/components/product-card";
 import { BagIcon } from "@/components/icons";
 import { getSession, getShop } from "@/lib/auth";
+import { PageSkeleton } from "@/components/skeleton";
+
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
 
 export default function ProdutosPage({ searchParams }: PageProps<"/produtos">) {
   return (
     <MobileShell active="produtos">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
       <BottomNav active="produtos" />

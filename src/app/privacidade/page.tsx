@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { MobileShell } from "@/components/shell";
 import { BackIcon } from "@/components/icons";
 import { getShop } from "@/lib/auth";
+import { PageSkeleton } from "@/components/skeleton";
 
 export const metadata = { title: "Política de Privacidade" };
 
 export default function PrivacidadePage() {
   return (
     <MobileShell size="medium">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Content />
       </Suspense>
     </MobileShell>

@@ -7,10 +7,11 @@ import { Alert } from "@/components/ui";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { formatTime, shortDate, ymdInTz } from "@/lib/time";
 import { saveNotificationSettings, sendAnnouncement } from "../actions";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function NotificacoesAdminPage({ searchParams }: PageProps<"/admin/notificacoes">) {
   return (
-    <Suspense fallback={<main className="px-4 py-6 text-muted lg:px-8">Carregando...</main>}>
+    <Suspense fallback={<PageSkeleton variant="admin" />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

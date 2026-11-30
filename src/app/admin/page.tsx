@@ -19,6 +19,9 @@ import { createWalkIn, setAppointmentStatus } from "./actions";
 import { AgendaHeader, ReminderLink, reminderText, WeekView } from "./agenda-parts";
 import { clientLabel, DayGrid, DayList } from "./agenda-day";
 
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
+
 export default async function AgendaPage({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);

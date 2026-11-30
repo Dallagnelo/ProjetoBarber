@@ -9,6 +9,10 @@ import { formatPrice } from "@/lib/format";
 import { formatTime, nowMs, shortDate, weekdayShort, ymdInTz } from "@/lib/time";
 import { cancelAppointment, removeWaitlist } from "./actions";
 import { ReviewForm } from "./review-form";
+import { PageSkeleton } from "@/components/skeleton";
+
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
 
 export default function MeusAgendamentosPage({
   searchParams,
@@ -17,7 +21,7 @@ export default function MeusAgendamentosPage({
     <MobileShell active="agenda" size="medium">
       <Suspense
         fallback={
-          <main className="flex-1 px-5 py-7 text-muted">Carregando...</main>
+          <PageSkeleton />
         }
       >
         <Content searchParams={searchParams} />

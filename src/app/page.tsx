@@ -8,13 +8,14 @@ import { PushBanner } from "@/components/push";
 import { getSession, getShop } from "@/lib/auth";
 import { firstName, formatDuration, formatPrice, whatsappLink } from "@/lib/format";
 import { addDays, formatTime, minutesInTz, shortDate, timeToMinutes, weekday, ymdInTz } from "@/lib/time";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function Home() {
   return (
     <MobileShell active="inicio">
       <Suspense
         fallback={
-          <main className="flex-1 px-5 py-7 text-muted">Carregando...</main>
+          <PageSkeleton />
         }
       >
         <HomeContent />

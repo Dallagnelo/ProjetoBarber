@@ -3,10 +3,11 @@ import QRCode from "qrcode";
 import { Suspense } from "react";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { CopyButton, PrintButton } from "./buttons";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function DivulgarPage() {
   return (
-    <Suspense fallback={<main className="px-4 py-6 text-muted lg:px-8">Carregando...</main>}>
+    <Suspense fallback={<PageSkeleton variant="admin" />}>
       <Content />
     </Suspense>
   );

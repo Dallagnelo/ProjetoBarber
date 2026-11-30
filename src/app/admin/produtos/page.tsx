@@ -10,10 +10,11 @@ import { productImageUrl } from "@/lib/products";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../actions";
 import { GalleryInput } from "./gallery-input";
 import { ImageInput } from "./image-input";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function ProdutosAdminPage({ searchParams }: PageProps<"/admin/produtos">) {
   return (
-    <Suspense fallback={<main className="px-4 py-6 text-muted lg:px-8">Carregando...</main>}>
+    <Suspense fallback={<PageSkeleton variant="admin" />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );
