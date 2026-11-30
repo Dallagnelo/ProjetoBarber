@@ -44,7 +44,6 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
-          <span className="eyebrow text-brand">VITRINE DO APP</span>
           <h1 className="font-display m-0 text-5xl leading-none">PRODUTOS</h1>
         </div>
         <div className="flex gap-2">
