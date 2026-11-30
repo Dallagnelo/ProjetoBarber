@@ -11,7 +11,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <div className="flex items-center justify-between gap-2.5">
           <Link href="/admin" className="flex items-center gap-2.5">
             <LogoMark />
-            <span className="font-display text-[28px] tracking-[1px]">APPBARBER</span>
+            <span className="font-display text-[28px] tracking-[1px]">BALTAZAR</span>
           </Link>
           <Link href="/" className="text-[13px] font-semibold text-brand lg:hidden">
             Ver app

@@ -77,7 +77,7 @@ export function TopNav({ active }: { active?: NavKey }) {
       <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-6 px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <LogoMark />
-          <span className="font-display text-[28px] tracking-[1px]">APPBARBER</span>
+          <span className="font-display text-[28px] tracking-[1px]">BALTAZAR</span>
         </Link>
         <nav aria-label="Navegação principal" className="flex items-center gap-1">
           {NAV.map(({ key, href, label, Icon }) => (

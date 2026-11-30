@@ -6,10 +6,10 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const bebas = Bebas_Neue({ variable: "--font-bebas", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AppBarber",
+  title: "Baltazar Barber Studio",
   description: "Agende seu horário na barbearia",
   icons: { apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "AppBarber", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Baltazar", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
