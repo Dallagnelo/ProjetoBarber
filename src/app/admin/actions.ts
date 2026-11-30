@@ -352,7 +352,14 @@ export async function saveProduct(formData: FormData) {
       if (upErr) failed++;
       else gallery = [...gallery, path];
     }
-    await supabase.from("products").update({ gallery_paths: gallery }).eq("id", productId);
+    const { error: galErr } = await supabase.from("products").update({ gallery_paths: gallery }).eq("id", productId);
+    if (galErr) {
+      // lista nao foi salva: desfaz os envios novos e mantem as fotos antigas
+      const uploaded = gallery.filter((g) => !(cur?.gallery_paths ?? []).includes(g));
+      if (uploaded.length) await supabase.storage.from("products").remove(uploaded);
+      back(`${ret}?editar=${productId}`, { erro: "Produto salvo, mas as fotos extras não foram atualizadas." });
+    }
+    // so apaga os arquivos depois que a lista nova foi salva
     if (toDelete.length) await supabase.storage.from("products").remove(toDelete);
     if (failed) back(`${ret}?editar=${productId}`, { erro: `Produto salvo, mas ${failed} foto(s) não foram enviadas.` });
   }
