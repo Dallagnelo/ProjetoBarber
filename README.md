@@ -52,11 +52,20 @@ update public.profiles set role = 'admin' where id = '<id do usuário>';
 
 ## Telas
 
-- **Cliente** (`/`, `/agendar`, `/meus-agendamentos`, `/perfil`): agendamento em 4 passos,
-  cancelar, remarcar e repetir o último corte.
+- **Cliente** (`/`, `/agendar`, `/meus-agendamentos`, `/perfil`): agendamento em 4 passos
+  (vários serviços no mesmo horário, ex.: corte + barba), cancelar, remarcar, repetir o último corte,
+  lista de espera do dia e avaliação depois do atendimento. Login com e-mail ou Google.
 - **Painel** (`/admin`): agenda do dia por barbeiro, novo agendamento de balcão,
   marcar atendido, falta ou cancelado; clientes e papéis; faturamento com exportação CSV;
-  cadastros de serviços, barbeiros, horários de trabalho, folgas e dados da barbearia.
+  cadastros de serviços, barbeiros, horários de trabalho, folgas e dados da barbearia;
+  avaliações (`/admin/avaliacoes`); link e cartaz com QR code para divulgar (`/admin/divulgar`);
+  faltas por cliente, com pausa automática do agendamento online (regra em Cadastros > Barbearia).
+
+### Entrar com Google
+
+O botão só aparece quando o Google está ligado no Supabase (Authentication > Sign In / Providers > Google),
+com o Client ID e o Secret de um "ID do cliente OAuth" do Google Cloud. No Google Cloud, use como
+URI de redirecionamento autorizado: `https://elrputnqrydtamfrmucm.supabase.co/auth/v1/callback`.
 
 ## Primeiros passos no painel
 
@@ -71,4 +80,8 @@ update public.profiles set role = 'admin' where id = '<id do usuário>';
 2. App do cliente para agendar (feito)
 3. Painel de admin (feito)
 4. Lembretes: arquivo de agenda com alarme 1h antes para o cliente e lembrete pronto no WhatsApp para a barbearia (feito)
-5. Próximos: envio automático de lembretes (WhatsApp/e-mail) e pagamento online
+5. Notificações push com lembretes 1 dia e 2h antes (feito)
+6. Fase 1 de melhorias: combo de serviços, avaliações, proteção contra faltas, lista de espera, divulgar e login com Google (feito)
+7. Próximos: Pix, clube de assinatura, comissões, venda de produtos e WhatsApp automático
+
+Teste da fase 1: depois de `node scripts/e2e.cjs`, rode `node scripts/e2e-fase1.cjs`.

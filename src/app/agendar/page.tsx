@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { MobileShell } from "@/components/shell";
 import { getShop, requireUser } from "@/lib/auth";
+import { whatsappLink } from "@/lib/format";
 import { addDays, ymdInTz } from "@/lib/time";
 import { BookingWizard } from "./wizard";
 
@@ -22,7 +23,16 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
   ).toString();
   const [{ supabase, userId }, shop] = await Promise.all([requireUser(`/agendar${qs ? `?${qs}` : ""}`), getShop()]);
 
-  const [{ data: services }, { data: barbers }, { data: links }, { data: hours }] = await Promise.all([
+  const today = ymdInTz(new Date(), shop.timezone);
+  const [
+    { data: services },
+    { data: barbers },
+    { data: links },
+    { data: hours },
+    { data: ratings },
+    { data: status },
+    { data: waiting },
+  ] = await Promise.all([
     supabase
       .from("services")
       .select("id, name, description, duration_minutes, price_cents")
@@ -32,23 +42,27 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
     supabase.from("barbers").select("id, name, bio").eq("active", true).order("name"),
     supabase.from("barber_services").select("barber_id, service_id"),
     supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
+    supabase.rpc("barber_ratings"),
+    supabase.rpc("my_booking_status").maybeSingle(),
+    supabase.from("waitlist").select("day, barber_id").eq("client_id", userId).gte("day", today),
   ]);
 
   // Remarcar: pre-seleciona servico e barbeiro do agendamento antigo
-  let reschedule: { id: string; serviceId: string; barberId: string } | null = null;
+  let reschedule: { id: string; serviceIds: string[]; barberId: string } | null = null;
   const remarcar = one("remarcar");
   if (remarcar) {
     const { data } = await supabase
       .from("appointments")
-      .select("id, service_id, barber_id, status, client_id")
+      .select("id, service_id, extra_service_ids, barber_id, status, client_id")
       .eq("id", remarcar)
       .maybeSingle();
     if (data && data.client_id === userId && data.status === "scheduled") {
-      reschedule = { id: data.id, serviceId: data.service_id, barberId: data.barber_id };
+      reschedule = { id: data.id, serviceIds: [data.service_id, ...(data.extra_service_ids ?? [])], barberId: data.barber_id };
     }
   }
 
-  const today = ymdInTz(new Date(), shop.timezone);
+  const fromQuery = (one("servicos") ?? one("servico") ?? "").split(",").filter(Boolean);
+  const dataParam = one("data");
 
   return (
     <BookingWizard
@@ -60,9 +74,20 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
       interval={shop.slot_interval_minutes}
       minCancelHours={shop.min_cancel_hours}
       days={Array.from({ length: Math.min(shop.max_days_ahead, 30) }, (_, i) => addDays(today, i))}
-      initialServiceId={reschedule?.serviceId ?? one("servico") ?? null}
+      initialServiceIds={reschedule?.serviceIds ?? fromQuery}
       initialBarberId={reschedule?.barberId ?? one("barbeiro") ?? null}
+      initialYmd={dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) ? dataParam : null}
       rescheduleId={reschedule?.id ?? null}
+      ratings={(ratings ?? []).map((r) => ({ ...r, average: Number(r.average) }))}
+      blocked={
+        status?.blocked
+          ? {
+              noShows: status.no_shows,
+              whatsapp: whatsappLink(shop.phone, "Olá! Meu agendamento online está pausado por faltas. Pode liberar?"),
+            }
+          : null
+      }
+      waitlistDays={(waiting ?? []).map((w) => `${w.day}:${w.barber_id ?? ""}`)}
     />
   );
 }

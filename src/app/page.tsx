@@ -41,7 +41,7 @@ async function HomeContent() {
     userId
       ? supabase
           .from("appointments")
-          .select("id, starts_at, status, services(name), barbers(name)")
+          .select("id, starts_at, status, services_label, services(name), barbers(name)")
           .eq("client_id", userId)
           .eq("status", "scheduled")
           .gt("starts_at", new Date().toISOString())
@@ -126,7 +126,7 @@ async function HomeContent() {
               {formatTime(new Date(nextAppt.starts_at), tz)}
             </div>
             <div className="text-[15px] font-semibold">
-              {nextAppt.services?.name} com {nextAppt.barbers?.name}
+              {(nextAppt.services_label ?? nextAppt.services?.name)} com {nextAppt.barbers?.name}
             </div>
             <div className="flex gap-2">
               <Link

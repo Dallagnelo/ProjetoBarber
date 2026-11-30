@@ -6,8 +6,9 @@ import { BottomNav, MobileShell } from "@/components/shell";
 import { CalendarIcon, NextIcon, RepeatIcon } from "@/components/icons";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
-import { formatTime, nowMs, shortDate, ymdInTz } from "@/lib/time";
-import { cancelAppointment } from "./actions";
+import { formatTime, nowMs, shortDate, weekdayShort, ymdInTz } from "@/lib/time";
+import { cancelAppointment, removeWaitlist } from "./actions";
+import { ReviewForm } from "./review-form";
 
 export default function MeusAgendamentosPage({
   searchParams,
@@ -36,7 +37,8 @@ async function Content({
   searchParams,
 }: Pick<PageProps<"/meus-agendamentos">, "searchParams">) {
   const params = await searchParams;
-  const tab = params.aba === "historico" ? "historico" : "proximos";
+  const avaliar = typeof params.avaliar === "string" ? params.avaliar : null;
+  const tab = params.aba === "historico" || avaliar ? "historico" : "proximos";
   const ok = typeof params.ok === "string" ? OK_MSG[params.ok] : undefined;
   const erro = typeof params.erro === "string" ? params.erro : undefined;
 
@@ -47,11 +49,11 @@ async function Content({
   const base = supabase
     .from("appointments")
     .select(
-      "id, starts_at, status, price_cents, service_id, barber_id, services(name), barbers(name)",
+      "id, starts_at, status, price_cents, service_id, barber_id, services_label, services(name), barbers(name), reviews(rating)",
     )
     .eq("client_id", userId);
 
-  const [{ data: list }, { data: last }] = await Promise.all([
+  const [{ data: list }, { data: last }, { data: waiting }] = await Promise.all([
     tab === "proximos"
       ? base.eq("status", "scheduled").gte("starts_at", nowIso).order("starts_at")
       : base
@@ -60,12 +62,19 @@ async function Content({
           .limit(30),
     supabase
       .from("appointments")
-      .select("service_id, barber_id, services(name), barbers(name)")
+      .select("service_id, extra_service_ids, barber_id, services_label, services(name), barbers(name)")
       .eq("client_id", userId)
       .in("status", ["completed", "scheduled"])
       .order("starts_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("waitlist")
+      .select("id, day, barbers(name)")
+      .eq("client_id", userId)
+      .is("notified_at", null)
+      .gte("day", ymdInTz(new Date(), tz))
+      .order("day"),
   ]);
 
   const cancelLimit = nowMs() + shop.min_cancel_hours * 3600000;
@@ -107,6 +116,30 @@ async function Content({
         ))}
       </div>
 
+      {tab === "proximos" && !!waiting?.length && (
+        <section className="flex flex-col gap-2">
+          <span className="text-[13px] font-bold tracking-[1px] text-muted">LISTA DE ESPERA</span>
+          {waiting.map((w) => (
+            <div key={w.id} className="card flex items-center gap-3 px-4 py-3">
+              <span className="flex flex-1 flex-col">
+                <b className="text-[15px]">
+                  {weekdayShort(w.day)} {shortDate(w.day)}
+                </b>
+                <span className="text-[13px] text-muted">
+                  {w.barbers?.name ? `Com ${w.barbers.name}` : "Qualquer barbeiro"} · avisamos se vagar um horário
+                </span>
+              </span>
+              <form action={removeWaitlist}>
+                <input type="hidden" name="id" value={w.id} />
+                <SubmitButton className="text-[13px] font-semibold text-brand" pendingText="Saindo...">
+                  Sair
+                </SubmitButton>
+              </form>
+            </div>
+          ))}
+        </section>
+      )}
+
       {!list?.length && (
         <div className="card flex flex-col items-start gap-3 p-5">
           <p className="text-muted">
@@ -139,7 +172,7 @@ async function Content({
                     {shortDate(ymdInTz(start, tz))} · {formatTime(start, tz)}
                   </span>
                   <span className="text-[15px] font-semibold">
-                    {a.services?.name}
+                    {a.services_label ?? a.services?.name}
                   </span>
                   <span className="text-[13px] text-muted">
                     com {a.barbers?.name} · {formatPrice(a.price_cents)}
@@ -149,6 +182,17 @@ async function Content({
                   <StatusPill status={a.status} />
                 )}
               </div>
+              {tab === "historico" && a.status === "completed" && (
+                a.reviews ? (
+                  <span className="text-[13px] text-brand">
+                    {"★".repeat(a.reviews.rating)}
+                    <span className="text-line-2">{"★".repeat(5 - a.reviews.rating)}</span>
+                    <span className="ml-2 text-muted">Sua avaliação</span>
+                  </span>
+                ) : (
+                  <ReviewForm appointmentId={a.id} autoFocus={avaliar === a.id} />
+                )
+              )}
               {tab === "proximos" && (
                 <a
                   href={`/meus-agendamentos/calendario/${a.id}`}
@@ -192,7 +236,7 @@ async function Content({
 
       {last && (
         <Link
-          href={`/agendar?servico=${last.service_id}&barbeiro=${last.barber_id}`}
+          href={`/agendar?servicos=${[last.service_id, ...(last.extra_service_ids ?? [])].join(",")}&barbeiro=${last.barber_id}`}
           className="flex items-center gap-3.5 rounded-[20px] border border-dashed border-line-2 p-[18px]"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-brand">
@@ -201,7 +245,7 @@ async function Content({
           <span className="flex flex-1 flex-col gap-0.5">
             <b className="text-[15px]">Repetir último corte</b>
             <span className="text-[13px] text-muted">
-              {last.services?.name} com {last.barbers?.name}
+              {last.services_label ?? last.services?.name} com {last.barbers?.name}
             </span>
           </span>
           <span className="text-brand">

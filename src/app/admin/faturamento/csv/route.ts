@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         formatTime(d, tz),
         a.client_name,
         a.client_phone ?? "",
-        a.services?.name ?? "",
+        (a.services_label ?? a.services?.name) ?? "",
         a.barbers?.name ?? "",
         STATUS[a.status] ?? a.status,
         (a.price_cents / 100).toFixed(2).replace(".", ","),

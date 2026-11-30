@@ -6,7 +6,7 @@ import { barberSlots } from "@/lib/slots";
 import { addDays, minutesInTz, ymdInTz } from "@/lib/time";
 
 export type BookingInput = {
-  serviceId: string;
+  serviceIds: string[];
   barberId: string;
   startsAt: string; // ISO
   notes: string;
@@ -25,8 +25,11 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
   const lastDay = addDays(ymdInTz(new Date(), tz), shop.max_days_ahead);
   if (ymd > lastDay) return { error: "Esse dia ainda não está aberto para agendamento." };
 
-  const [{ data: service }, { data: links }, { data: hours }, { data: busy }] = await Promise.all([
-    supabase.from("services").select("id, duration_minutes").eq("id", input.serviceId).eq("active", true).maybeSingle(),
+  const ids = [...new Set(input.serviceIds)].slice(0, 6);
+  if (!ids.length) return { error: "Escolha pelo menos um serviço." };
+
+  const [{ data: chosen }, { data: links }, { data: hours }, { data: busy }] = await Promise.all([
+    supabase.from("services").select("id, duration_minutes").in("id", ids).eq("active", true),
     supabase.from("barber_services").select("service_id").eq("barber_id", input.barberId),
     supabase.from("working_hours").select("barber_id, weekday, start_time, end_time").eq("barber_id", input.barberId),
     supabase.rpc("busy_slots", {
@@ -36,10 +39,11 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
     }),
   ]);
 
-  if (!service) return { error: "Serviço indisponível." };
-  if (links?.length && !links.some((l) => l.service_id === service.id)) {
-    return { error: "Esse barbeiro não faz esse serviço." };
+  if (!chosen || chosen.length !== ids.length) return { error: "Serviço indisponível." };
+  if (links?.length && !ids.every((id) => links.some((l) => l.service_id === id))) {
+    return { error: "Esse barbeiro não faz todos os serviços escolhidos." };
   }
+  const duration = chosen.reduce((t, s) => t + s.duration_minutes, 0);
 
   // ignora o proprio agendamento que esta sendo remarcado
   let ownBusy = busy ?? [];
@@ -69,7 +73,7 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
     barberId: input.barberId,
     hours: hours ?? [],
     busy: ownBusy,
-    duration: service.duration_minutes,
+    duration,
     interval: 1,
   }).find((s) => s.minutes === minutes);
   if (!slot) return { error: "Esse horário está fora do expediente do barbeiro." };
@@ -80,7 +84,8 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
     client_name: profile.full_name || "Cliente",
     client_phone: profile.phone,
     barber_id: input.barberId,
-    service_id: service.id,
+    service_id: ids[0],
+    extra_service_ids: ids.slice(1),
     starts_at: start.toISOString(),
     ends_at: start.toISOString(), // recalculado no banco
     price_cents: 0, // recalculado no banco
@@ -88,6 +93,9 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
   });
   if (error) {
     if (error.code === "23P01") return { error: "Esse horário acabou de ser ocupado. Escolha outro." };
+    if (error.hint === "no_show_block") {
+      return { error: "Seu agendamento online está pausado por faltas. Fale com a barbearia para liberar." };
+    }
     return { error: "Não foi possível agendar. Tente de novo." };
   }
 
@@ -97,3 +105,23 @@ export async function createBooking(input: BookingInput): Promise<{ error: strin
 
   redirect(`/meus-agendamentos?ok=${input.rescheduleId ? "remarcado" : "agendado"}`);
 }
+
+export async function joinWaitlist(input: {
+  day: string;
+  barberId: string | null;
+  serviceIds: string[];
+}): Promise<{ error: string | null }> {
+  const [{ supabase, userId }, shop] = await Promise.all([requireUser("/agendar"), getShop()]);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || input.day < ymdInTz(new Date(), shop.timezone)) {
+    return { error: "Escolha um dia válido." };
+  }
+  const { error } = await supabase.from("waitlist").insert({
+    client_id: userId,
+    day: input.day,
+    barber_id: input.barberId,
+    service_ids: input.serviceIds.slice(0, 6),
+  });
+  if (error && error.code !== "23505") return { error: "Não foi possível entrar na lista de espera." };
+  return { error: null };
+}
+

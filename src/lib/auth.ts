@@ -47,6 +47,7 @@ export const getShop = cache(async () => {
       slot_interval_minutes: 15,
       min_cancel_hours: 2,
       max_days_ahead: 30,
+      max_no_shows: 2,
       remind_day_before: true,
       remind_2h: true,
       notify_new_products: true,

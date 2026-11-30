@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/meus-agendam
   const [{ data: a }, { data: shop }] = await Promise.all([
     supabase
       .from("appointments")
-      .select("id, starts_at, ends_at, notes, services(name), barbers(name)")
+      .select("id, starts_at, ends_at, notes, services_label, services(name), barbers(name)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("shop_settings").select("name, address, phone").single(),
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/meus-agendam
   if (!a) return new NextResponse("Agendamento não encontrado", { status: 404 });
 
   const shopName = shop?.name ?? "Barbearia";
-  const title = `${a.services?.name ?? "Horário"} · ${shopName}`;
+  const title = `${(a.services_label ?? a.services?.name) ?? "Horário"} · ${shopName}`;
   const desc = [`Com ${a.barbers?.name ?? ""}`, shop?.phone ? `Telefone: ${shop.phone}` : "", a.notes ? `Obs.: ${a.notes}` : ""]
     .filter(Boolean)
     .join("\n");

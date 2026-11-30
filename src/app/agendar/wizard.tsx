@@ -15,7 +15,7 @@ import {
   weekdayShort,
   zonedToUtc,
 } from "@/lib/time";
-import { createBooking } from "./actions";
+import { createBooking, joinWaitlist } from "./actions";
 
 type Service = {
   id: string;
@@ -24,7 +24,8 @@ type Service = {
   duration_minutes: number;
   price_cents: number;
 };
-type Barber = { id: string; name: string; bio: string | null };
+type Barber = { id: string; name: string; bio: string | null; photo_url?: string | null };
+type Rating = { barber_id: string; average: number; total: number };
 type Link_ = { barber_id: string; service_id: string };
 
 const ANY = "any";
@@ -38,35 +39,54 @@ export function BookingWizard(props: {
   interval: number;
   minCancelHours: number;
   days: string[];
-  initialServiceId: string | null;
+  initialServiceIds: string[];
   initialBarberId: string | null;
+  initialYmd: string | null;
   rescheduleId: string | null;
+  ratings: Rating[];
+  blocked: { noShows: number; whatsapp: string | null } | null;
+  waitlistDays: string[];
 }) {
   const { services, barbers, links, hours, tz, interval, days } = props;
 
-  const validService = services.some((s) => s.id === props.initialServiceId) ? props.initialServiceId : null;
+  const validServices = props.initialServiceIds.filter((id, i, a) => a.indexOf(id) === i && services.some((s) => s.id === id));
   const validBarber = barbers.some((b) => b.id === props.initialBarberId) ? props.initialBarberId : null;
 
-  const [serviceId, setServiceId] = useState<string | null>(validService);
+  const [serviceIds, setServiceIds] = useState<string[]>(validServices);
   const [barberId, setBarberId] = useState<string | null>(validBarber);
-  // secao aberta para troca (servico ou barbeiro ja escolhido)
-  const [editing, setEditing] = useState<"service" | "barber" | null>(null);
-  const [pickedYmd, setYmd] = useState<string | null>(null);
+  // secao aberta para troca (servico ou barbeiro ja escolhido); servicos comecam abertos ate confirmar
+  const [editing, setEditing] = useState<"service" | "barber" | null>(validServices.length ? null : "service");
+  const [pickedYmd, setYmd] = useState<string | null>(props.initialYmd);
+  const [waitlist, setWaitlist] = useState<string[]>(props.waitlistDays);
   const [slot, setSlot] = useState<{ minutes: number; barberId: string } | null>(null);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState<Record<string, Busy[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const service = services.find((s) => s.id === serviceId) ?? null;
+  // combo: soma tempo e preco dos servicos escolhidos
+  const service = useMemo(() => {
+    const chosen = serviceIds.map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s);
+    if (!chosen.length) return null;
+    return {
+      name: chosen.map((s) => s.name).join(" + "),
+      duration_minutes: chosen.reduce((t, s) => t + s.duration_minutes, 0),
+      price_cents: chosen.reduce((t, s) => t + s.price_cents, 0),
+    };
+  }, [serviceIds, services]);
+  const serviceKey = serviceIds.join(",");
 
-  const eligibleBarbers = useMemo(() => {
-    if (!serviceId) return barbers;
-    return barbers.filter((b) => {
-      const own = links.filter((l) => l.barber_id === b.id);
-      return own.length === 0 || own.some((l) => l.service_id === serviceId);
-    });
-  }, [barbers, links, serviceId]);
+  const doesAll = (barber: string | null, ids: string[]) => {
+    const own = links.filter((l) => l.barber_id === barber);
+    return own.length === 0 || ids.every((id) => own.some((l) => l.service_id === id));
+  };
+
+  const eligibleBarbers = useMemo(
+    () => (serviceIds.length ? barbers.filter((b) => doesAll(b.id, serviceIds)) : barbers),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [barbers, links, serviceKey],
+  );
+  const ratingOf = (id: string) => props.ratings.find((r) => r.barber_id === id) ?? null;
 
   const candidateIds = useMemo(
     () => (barberId && barberId !== ANY ? [barberId] : eligibleBarbers.map((b) => b.id)),
@@ -83,7 +103,7 @@ export function BookingWizard(props: {
 
   // busca horarios ocupados do dia escolhido
   useEffect(() => {
-    if (!serviceId || !barberId || !ymd || !candidateIds.length) return;
+    if (!serviceKey || !barberId || !ymd || !candidateIds.length) return;
     let cancelled = false;
     const supabase = createClient();
     const from = zonedToUtc(ymd, 0, tz).toISOString();
@@ -105,7 +125,7 @@ export function BookingWizard(props: {
     return () => {
       cancelled = true;
     };
-  }, [serviceId, barberId, ymd, candidateIds, tz]);
+  }, [serviceKey, barberId, ymd, candidateIds, tz]);
 
   // horarios do dia: para "qualquer barbeiro", um horario esta livre se algum barbeiro estiver livre
   const daySlots = useMemo(() => {
@@ -137,17 +157,31 @@ export function BookingWizard(props: {
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   }
 
-  function pickService(id: string) {
-    setServiceId(id);
+  function toggleService(id: string) {
+    setServiceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
     setSlot(null);
-    setEditing(null);
     setError(null);
-    // barbeiro escolhido que nao faz esse servico volta a ser escolhido
-    const own = links.filter((l) => l.barber_id === barberId);
-    const keepBarber = !!barberId && (barberId === ANY || own.length === 0 || own.some((l) => l.service_id === id));
+  }
+
+  function doneServices() {
+    if (!serviceIds.length) return;
+    setEditing(null);
+    // barbeiro escolhido que nao faz todos os servicos volta a ser escolhido
+    const keepBarber = !!barberId && (barberId === ANY || doesAll(barberId, serviceIds));
     if (!keepBarber) setBarberId(null);
     scrollTo(keepBarber ? "sec-horario" : "sec-barbeiro");
   }
+
+  function enterWaitlist() {
+    if (!ymd) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await joinWaitlist({ day: ymd, barberId: barberId === ANY ? null : barberId, serviceIds });
+      if (res.error) setError(res.error);
+      else setWaitlist((w) => [...w, `${ymd}:${barberId === ANY ? "" : barberId}`]);
+    });
+  }
+  const onWaitlist = !!ymd && waitlist.includes(`${ymd}:${barberId === ANY ? "" : (barberId ?? "")}`);
 
   function pickBarber(id: string) {
     setBarberId(id);
@@ -162,7 +196,7 @@ export function BookingWizard(props: {
     setError(null);
     startTransition(async () => {
       const res = await createBooking({
-        serviceId: service.id,
+        serviceIds,
         barberId: slot.barberId,
         startsAt: zonedToUtc(ymd, slot.minutes, tz).toISOString(),
         notes,
@@ -179,6 +213,7 @@ export function BookingWizard(props: {
   }
 
   const showServices = !service || editing === "service";
+  const sumIds = (ids: string[]) => ids.map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s);
   const showBarbers = !!service && (!barberId || editing === "barber");
   const barberLabel = barberId === ANY ? "Qualquer barbeiro" : (barbers.find((b) => b.id === barberId)?.name ?? "");
 
@@ -212,20 +247,35 @@ export function BookingWizard(props: {
       </header>
 
       {error && <Alert kind="error">{error}</Alert>}
+      {props.blocked && (
+        <Alert kind="error">
+          Seu agendamento online está pausado porque você faltou {props.blocked.noShows}{" "}
+          {props.blocked.noShows === 1 ? "vez" : "vezes"} sem avisar. Fale com a barbearia para liberar.
+          {props.blocked.whatsapp && (
+            <>
+              {" "}
+              <a href={props.blocked.whatsapp} className="font-semibold underline" target="_blank" rel="noreferrer">
+                Chamar no WhatsApp
+              </a>
+            </>
+          )}
+        </Alert>
+      )}
 
       {/* 1. Servico */}
-      <Section n={1} title="Serviço" done={!!service && !showServices} id="sec-servico">
+      <Section n={1} title="Serviços" done={!!service && !showServices} id="sec-servico">
         {showServices ? (
           <div className="flex flex-col gap-2.5">
             {services.length === 0 && <p className="text-muted">Nenhum serviço disponível no momento.</p>}
+            {services.length > 1 && <p className="-mt-1 text-[13px] text-muted">Pode escolher mais de um. Ex.: corte + barba.</p>}
             {services.map((s) => {
-              const sel = s.id === serviceId;
+              const sel = serviceIds.includes(s.id);
               return (
                 <button
                   key={s.id}
                   type="button"
                   aria-pressed={sel}
-                  onClick={() => pickService(s.id)}
+                  onClick={() => toggleService(s.id)}
                   className={`flex items-center gap-3.5 rounded-2xl p-4 text-left ${
                     sel ? "border-2 border-brand bg-brand-tint p-[15px]" : "border border-line bg-card hover:border-line-2"
                   }`}
@@ -238,10 +288,16 @@ export function BookingWizard(props: {
                     </span>
                   </span>
                   <span className={`text-base font-bold ${sel ? "text-brand" : ""}`}>{formatPrice(s.price_cents)}</span>
-                  {sel && <CheckBadge />}
+                  {sel ? <CheckBadge /> : <EmptyBadge />}
                 </button>
               );
             })}
+            {service && (
+              <button type="button" className="btn-primary w-full" onClick={doneServices}>
+                Continuar · {sumIds(serviceIds).length > 1 ? `${sumIds(serviceIds).length} serviços · ` : ""}
+                {formatDuration(service.duration_minutes)} · {formatPrice(service.price_cents)}
+              </button>
+            )}
           </div>
         ) : (
           service && (
@@ -297,6 +353,7 @@ export function BookingWizard(props: {
                   <Avatar name={b.name} active={sel} />
                   <span className="flex flex-1 flex-col gap-1">
                     <b className="text-base">{b.name}</b>
+                    <Stars rating={ratingOf(b.id)} />
                     {b.bio && <span className={`text-[13px] ${sel ? "text-[#C9C4B0]" : "text-muted"}`}>{b.bio}</span>}
                   </span>
                   {sel && <CheckBadge />}
@@ -359,6 +416,28 @@ export function BookingWizard(props: {
               <p className="text-sm text-muted">Carregando horários...</p>
             ) : (
               <SlotGroups
+                waitlist={
+                  !props.rescheduleId && ymd ? (
+                    onWaitlist ? (
+                      <p className="rounded-2xl border border-brand/40 bg-brand-tint px-4 py-3 text-[13px]">
+                        Você está na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, você recebe um
+                        aviso na hora.
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-left"
+                        disabled={pending}
+                        onClick={enterWaitlist}
+                      >
+                        <b className="text-[14px] text-brand">Não achou o horário que queria?</b>
+                        <span className="text-[13px] text-muted">
+                          Entre na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, avisamos na hora.
+                        </span>
+                      </button>
+                    )
+                  ) : null
+                }
                 slots={daySlots}
                 selected={slot?.minutes ?? null}
                 onPick={(s) => {
@@ -427,7 +506,7 @@ export function BookingWizard(props: {
       </Section>
 
       <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
-        <button type="button" className="btn-primary w-full" disabled={!slot || pending} onClick={confirm}>
+        <button type="button" className="btn-primary w-full" disabled={!slot || pending || !!props.blocked} onClick={confirm}>
           {pending
             ? "Confirmando..."
             : slot && ymd
@@ -516,13 +595,21 @@ function SlotGroups({
   slots,
   selected,
   onPick,
+  waitlist,
 }: {
   slots: DaySlot[];
   selected: number | null;
   onPick: (s: DaySlot) => void;
+  waitlist: React.ReactNode;
 }) {
   if (!slots.length) return <p className="text-sm text-muted">Sem horários nesse dia.</p>;
-  if (!slots.some((s) => s.free)) return <p className="text-sm text-muted">Todos os horários desse dia estão ocupados.</p>;
+  if (!slots.some((s) => s.free))
+    return (
+      <>
+        <p className="text-sm text-muted">Todos os horários desse dia estão ocupados.</p>
+        {waitlist}
+      </>
+    );
   const groups = [
     { label: "MANHÃ", list: slots.filter((s) => s.minutes < 12 * 60) },
     { label: "TARDE", list: slots.filter((s) => s.minutes >= 12 * 60 && s.minutes < 18 * 60) },
@@ -558,6 +645,23 @@ function SlotGroups({
           </div>
         </div>
       ))}
+      {waitlist}
     </>
+  );
+}
+
+function EmptyBadge() {
+  return <span className="h-7 w-7 shrink-0 rounded-full border-2 border-line-2" aria-hidden />;
+}
+
+export function Stars({ rating }: { rating: Rating | null }) {
+  if (!rating || !rating.total) return null;
+  return (
+    <span className="flex items-center gap-1 text-[13px] font-semibold text-brand">
+      ★ {Number(rating.average).toFixed(1).replace(".", ",")}
+      <span className="font-normal text-muted">
+        ({rating.total} {rating.total === 1 ? "avaliação" : "avaliações"})
+      </span>
+    </span>
   );
 }

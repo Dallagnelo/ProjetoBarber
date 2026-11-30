@@ -42,6 +42,7 @@ export async function createWalkIn(formData: FormData) {
     client_phone: str(formData, "client_phone") || null,
     barber_id: str(formData, "barber_id"),
     service_id: str(formData, "service_id"),
+    extra_service_ids: formData.getAll("extra_service_ids").map(String).filter(Boolean).slice(0, 6),
     starts_at: start.toISOString(),
     ends_at: start.toISOString(),
     price_cents: 0,
@@ -210,7 +211,13 @@ export async function saveShop(formData: FormData) {
   const interval = Number(str(formData, "slot_interval_minutes"));
   const minCancel = Number(str(formData, "min_cancel_hours"));
   const maxDays = Number(str(formData, "max_days_ahead"));
-  if (!(interval >= 5 && interval <= 120) || !(minCancel >= 0) || !(maxDays >= 1 && maxDays <= 365)) {
+  const maxNoShows = Number(str(formData, "max_no_shows") || "0");
+  if (
+    !(interval >= 5 && interval <= 120) ||
+    !(minCancel >= 0) ||
+    !(maxDays >= 1 && maxDays <= 365) ||
+    !(maxNoShows >= 0 && maxNoShows <= 20)
+  ) {
     back(`${ret}&editar=1`, { erro: "Confira os números das regras de agendamento." });
   }
   const { error } = await supabase
@@ -222,6 +229,7 @@ export async function saveShop(formData: FormData) {
       slot_interval_minutes: interval,
       min_cancel_hours: minCancel,
       max_days_ahead: maxDays,
+      max_no_shows: Math.round(maxNoShows),
       updated_at: new Date().toISOString(),
     })
     .eq("id", true);
@@ -241,6 +249,22 @@ export async function setRole(formData: FormData) {
   const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
   if (error) back(ret, { erro: "Não foi possível alterar o papel." });
   back(ret, { ok: "Papel atualizado." });
+}
+
+export async function resetNoShows(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ no_show_reset_at: new Date().toISOString() })
+    .eq("id", str(formData, "id"));
+  if (error) back("/admin/clientes", { erro: "Não foi possível liberar o cliente." });
+  back("/admin/clientes", { ok: "Cliente liberado para agendar online." });
+}
+
+export async function deleteReview(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("reviews").delete().eq("id", str(formData, "id"));
+  back("/admin/avaliacoes", { ok: "Avaliação removida." });
 }
 
 // ---------------- Produtos ----------------

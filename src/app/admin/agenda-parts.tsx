@@ -94,6 +94,7 @@ type WeekAppt = {
   price_cents: number;
   barber_id: string;
   services: { name: string } | null;
+  services_label: string | null;
 };
 
 export function WeekView({
@@ -148,7 +149,7 @@ export function WeekView({
                       {formatTime(new Date(a.starts_at), tz)} · {a.client_name}
                     </b>
                     <span className="truncate text-muted">
-                      {a.services?.name}
+                      {(a.services_label ?? a.services?.name)}
                       {barbers.length > 1 ? ` · ${barbers.find((b) => b.id === a.barber_id)?.name ?? ""}` : ""}
                     </span>
                   </Link>

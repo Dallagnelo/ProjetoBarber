@@ -1,12 +1,6 @@
 // Gerado a partir do banco Supabase (npx supabase gen types typescript)
 
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   graphql_public: {
@@ -18,12 +12,7 @@ export type Database = {
     };
     Functions: {
       graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
         Returns: Json;
       };
     };
@@ -96,10 +85,12 @@ export type Database = {
           client_phone: string | null;
           created_at: string;
           ends_at: string;
+          extra_service_ids: string[];
           id: string;
           notes: string | null;
           price_cents: number;
           service_id: string;
+          services_label: string | null;
           starts_at: string;
           status: Database["public"]["Enums"]["appointment_status"];
         };
@@ -111,10 +102,12 @@ export type Database = {
           client_phone?: string | null;
           created_at?: string;
           ends_at: string;
+          extra_service_ids?: string[];
           id?: string;
           notes?: string | null;
           price_cents: number;
           service_id: string;
+          services_label?: string | null;
           starts_at: string;
           status?: Database["public"]["Enums"]["appointment_status"];
         };
@@ -125,10 +118,12 @@ export type Database = {
           client_phone?: string | null;
           created_at?: string;
           ends_at?: string;
+          extra_service_ids?: string[];
           id?: string;
           notes?: string | null;
           price_cents?: number;
           service_id?: string;
+          services_label?: string | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["appointment_status"];
         };
@@ -375,6 +370,7 @@ export type Database = {
           created_at: string;
           full_name: string;
           id: string;
+          no_show_reset_at: string | null;
           phone: string | null;
           role: Database["public"]["Enums"]["user_role"];
         };
@@ -383,6 +379,7 @@ export type Database = {
           created_at?: string;
           full_name?: string;
           id: string;
+          no_show_reset_at?: string | null;
           phone?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
         };
@@ -390,6 +387,7 @@ export type Database = {
           created_at?: string;
           full_name?: string;
           id?: string;
+          no_show_reset_at?: string | null;
           phone?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
         };
@@ -428,6 +426,62 @@ export type Database = {
           {
             foreignKeyName: "push_subscriptions_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reviews: {
+        Row: {
+          appointment_id: string;
+          barber_id: string;
+          client_id: string | null;
+          client_name: string;
+          comment: string | null;
+          created_at: string;
+          id: string;
+          rating: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          barber_id: string;
+          client_id?: string | null;
+          client_name?: string;
+          comment?: string | null;
+          created_at?: string;
+          id?: string;
+          rating: number;
+        };
+        Update: {
+          appointment_id?: string;
+          barber_id?: string;
+          client_id?: string | null;
+          client_name?: string;
+          comment?: string | null;
+          created_at?: string;
+          id?: string;
+          rating?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reviews_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_client_id_fkey";
+            columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -473,6 +527,7 @@ export type Database = {
           address: string | null;
           id: boolean;
           max_days_ahead: number;
+          max_no_shows: number;
           min_cancel_hours: number;
           name: string;
           notify_new_products: boolean;
@@ -488,6 +543,7 @@ export type Database = {
           address?: string | null;
           id?: boolean;
           max_days_ahead?: number;
+          max_no_shows?: number;
           min_cancel_hours?: number;
           name?: string;
           notify_new_products?: boolean;
@@ -502,6 +558,7 @@ export type Database = {
           address?: string | null;
           id?: boolean;
           max_days_ahead?: number;
+          max_no_shows?: number;
           min_cancel_hours?: number;
           name?: string;
           notify_new_products?: boolean;
@@ -547,6 +604,52 @@ export type Database = {
           },
         ];
       };
+      waitlist: {
+        Row: {
+          barber_id: string | null;
+          client_id: string;
+          created_at: string;
+          day: string;
+          id: string;
+          notified_at: string | null;
+          service_ids: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          barber_id?: string | null;
+          client_id: string;
+          created_at?: string;
+          day: string;
+          id?: string;
+          notified_at?: string | null;
+          service_ids?: string[];
+        };
+        Update: {
+          barber_id?: string | null;
+          client_id?: string;
+          created_at?: string;
+          day?: string;
+          id?: string;
+          notified_at?: string | null;
+          service_ids?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waitlist_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       working_hours: {
         Row: {
           barber_id: string;
@@ -585,6 +688,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      barber_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          average: number;
+          barber_id: string;
+          total: number;
+        }[];
+      };
       busy_slots: {
         Args: { p_barber_id: string; p_from: string; p_to: string };
         Returns: {
@@ -616,19 +727,26 @@ export type Database = {
           isSetofReturn: true;
         };
       };
-      enqueue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
-      mark_notifications_read: {
+      client_no_show_counts: {
         Args: Record<PropertyKey, never>;
-        Returns: undefined;
+        Returns: {
+          client_id: string;
+          no_shows: number;
+        }[];
+      };
+      enqueue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      mark_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
+      my_booking_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked: boolean;
+          max_no_shows: number;
+          no_shows: number;
+        }[];
       };
       push_config: { Args: Record<PropertyKey, never>; Returns: Json };
       save_push_subscription: {
-        Args: {
-          p_auth: string;
-          p_endpoint: string;
-          p_p256dh: string;
-          p_user_agent: string;
-        };
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent: string };
         Returns: undefined;
       };
       send_announcement: {
@@ -640,6 +758,10 @@ export type Database = {
           p_url: string;
         };
         Returns: number;
+      };
+      submit_review: {
+        Args: { p_appointment: string; p_comment: string; p_rating: number };
+        Returns: undefined;
       };
     };
     Enums: {
@@ -654,34 +776,27 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -692,14 +807,12 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -717,14 +830,12 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -742,14 +853,12 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -759,14 +868,12 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
