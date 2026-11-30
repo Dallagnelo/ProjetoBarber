@@ -196,7 +196,7 @@ export function DayGrid({
                           ? "border-l-ink bg-brand text-ink ring-2 ring-brand ring-offset-2 ring-offset-ink-2"
                           : done
                             ? "border-l-line-2 bg-card text-muted hover:bg-card-2"
-                            : "border-l-brand bg-card-2 hover:bg-[#2c271f]"
+                            : "border-l-brass bg-card-2 hover:bg-[#2c271f]"
                       }`}
                       style={{ top: y(s) + 2, height: h }}
                     >
@@ -219,8 +219,8 @@ export function DayGrid({
             className="pointer-events-none absolute right-0 z-[5] flex items-center"
             style={{ top: y(nowMin) - 4, left: TIME_COL - 4 }}
           >
-            <span className="h-2 w-2 rounded-full bg-bad" />
-            <span className="h-0.5 flex-1 bg-bad/80" />
+            <span className="h-2 w-2 rounded-full bg-brand" />
+            <span className="h-0.5 flex-1 bg-brand" />
           </div>
         )}
       </div>
@@ -250,7 +250,7 @@ export function DayList({
   return (
     <aside className="card flex min-w-0 flex-[1_1_320px] flex-col rounded-[20px] p-5 lg:max-h-[calc(100dvh-120px)] lg:overflow-y-auto">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="eyebrow text-brand">HORÁRIOS DO DIA</span>
+        <h2 className="section-title text-[26px]">Horários do dia</h2>
         {appts.length > 0 && <span className="text-xs text-muted">{appts.length} no total</span>}
       </div>
       {appts.length === 0 && <p className="mt-3 text-sm text-muted">Nenhum agendamento.</p>}

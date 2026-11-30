@@ -282,7 +282,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
         <section className="card flex max-w-xl flex-col gap-4 rounded-[20px] p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <span className="eyebrow text-brand">DADOS DA BARBEARIA</span>
+              <span className="eyebrow text-brass">DADOS DA BARBEARIA</span>
               <b className="text-xl">{shop.name}</b>
             </div>
             <Link href="/admin/cadastros?aba=barbearia&editar=1" scroll={false} className="btn-primary-sm">

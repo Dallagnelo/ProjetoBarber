@@ -19,15 +19,13 @@ export function AgendaHeader({
   const q = (d: string) => `/admin?data=${d}${view === "semana" ? "&visao=semana" : ""}`;
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-col gap-0.5">
-        <span className="eyebrow text-brand">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display m-0 text-[44px] leading-[0.95] lg:text-[52px]">
           {view === "semana"
-            ? `${dayNumber(weekStart)}/${weekStart.slice(5, 7)} A ${dayNumber(addDays(weekStart, 6))}/${addDays(weekStart, 6).slice(5, 7)}`
-            : longDate(ymd).toUpperCase()}
-        </span>
-        <h1 className="font-display m-0 text-5xl leading-none">
-          {view === "semana" ? "AGENDA DA SEMANA" : "AGENDA DO DIA"}
+            ? `Semana de ${dayNumber(weekStart)}/${weekStart.slice(5, 7)} a ${dayNumber(addDays(weekStart, 6))}/${addDays(weekStart, 6).slice(5, 7)}`
+            : longDate(ymd)}
         </h1>
+        <span className="text-sm text-muted">{view === "semana" ? "Agenda da semana" : "Agenda do dia"}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <Link
@@ -68,7 +66,7 @@ export function AgendaHeader({
               aria-selected={view === key}
               href={href}
               className={`flex h-9 items-center rounded-[9px] px-3.5 text-[13px] ${
-                view === key ? "bg-brand font-bold text-ink" : "font-semibold text-muted"
+                view === key ? "bg-card-2 font-bold text-bone" : "font-semibold text-muted hover:text-bone"
               }`}
             >
               {label}

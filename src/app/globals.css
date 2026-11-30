@@ -80,8 +80,9 @@ body {
   .label {
     @apply text-sm font-semibold;
   }
+  /* rotulo pequeno em frase normal ("Receita do mês"), mesmo se o texto vier em maiusculas */
   .eyebrow {
-    @apply text-xs font-bold tracking-[1px];
+    @apply inline-block text-[13px] font-semibold lowercase first-letter:uppercase;
   }
   /* titulo de secao (Bebas), mesmo tamanho do Inicio */
   .section-title {

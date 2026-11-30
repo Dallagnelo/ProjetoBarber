@@ -220,7 +220,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/notificacoes">, 
 function Kpi({ label, value, hot = false }: { label: string; value: string; hot?: boolean }) {
   return (
     <div className={`flex flex-col gap-1 rounded-[18px] px-5 py-[18px] ${hot ? "bg-brand text-ink" : "border border-line bg-card"}`}>
-      <span className={hot ? "eyebrow" : "text-xs text-muted"}>{label}</span>
+      <span className={hot ? "eyebrow" : "text-[13px] text-muted"}>{label}</span>
       <span className="font-display text-[40px] leading-none">{value}</span>
     </div>
   );
