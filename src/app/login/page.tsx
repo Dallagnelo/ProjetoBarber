@@ -129,6 +129,13 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
           {cadastro ? "Entrar" : "Criar conta"}
         </Link>
       </p>
+      <p className="text-center text-xs text-muted">
+        Ao continuar, você concorda com a{" "}
+        <Link href="/privacidade" className="underline">
+          Política de Privacidade
+        </Link>
+        .
+      </p>
     </main>
   );
 }
