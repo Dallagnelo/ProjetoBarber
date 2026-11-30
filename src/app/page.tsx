@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui";
 import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { ChatIcon, MapPinIcon, NextIcon, PlusIcon, ScissorsIcon, StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
+import { PushBanner } from "@/components/push";
 import { PageSkeleton } from "@/components/skeleton";
 import { firstName, formatDuration, formatPrice } from "@/lib/format";
 import { formatTime } from "@/lib/time";
@@ -119,6 +120,8 @@ async function Content() {
       </section>
 
       <div className="flex flex-col gap-8 px-5 lg:mt-8">
+        {profile && <PushBanner />}
+
         {/* Próximo horário: faixa tipo "ingresso" */}
         {nextAppt && (
           <Link
