@@ -6,6 +6,7 @@ import { BackIcon, BagIcon } from "@/components/icons";
 import { getSession, getShop } from "@/lib/auth";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
+import { FEW_LEFT } from "@/lib/stock";
 import { Gallery } from "./gallery";
 
 export default function ProdutoPage({ params }: PageProps<"/produtos/[id]">) {
@@ -25,7 +26,7 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
   const [{ supabase }, shop] = await Promise.all([getSession(), getShop()]);
   const { data: p } = await supabase
     .from("products")
-    .select("id, name, description, price_cents, image_path, gallery_paths, in_stock, product_categories(name)")
+    .select("id, name, description, price_cents, image_path, gallery_paths, in_stock, track_stock, stock_qty, product_categories(name)")
     .eq("id", id)
     .eq("active", true)
     .maybeSingle();
@@ -58,6 +59,11 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
           )}
           {!p.in_stock && (
             <span className="rounded-full bg-bad-tint px-2.5 py-1 text-xs font-bold text-bad">Esgotado</span>
+          )}
+          {p.in_stock && p.track_stock && p.stock_qty <= FEW_LEFT && (
+            <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-ink">
+              {p.stock_qty === 1 ? "Última unidade" : `Últimas ${p.stock_qty} unidades`}
+            </span>
           )}
         </div>
         <h1 className="m-0 text-2xl font-bold leading-tight">{p.name}</h1>

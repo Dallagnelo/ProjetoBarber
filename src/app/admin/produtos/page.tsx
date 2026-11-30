@@ -130,7 +130,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
                     {catName(p.category_id) ?? "Sem categoria"}
                     {p.category_id && !categories.find((c) => c.id === p.category_id)?.visible && " (oculta)"}
                   </span>
-                  <span className="text-sm font-bold text-brand">{formatPrice(p.price_cents)}</span>
+                  <span className="text-sm font-bold text-brand">
+                    {formatPrice(p.price_cents)}
+                    {p.track_stock && (
+                      <span className="ml-2 text-xs font-semibold text-muted">
+                        {p.stock_qty === 1 ? "1 un." : `${p.stock_qty} un.`}
+                      </span>
+                    )}
+                  </span>
                 </span>
                 <span className="flex flex-col items-end gap-1">
                   {!p.active ? (
@@ -210,15 +217,57 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
             <Field label="Ordem na vitrine">
               <input name="sort_order" type="number" defaultValue={editing?.sort_order ?? 0} className="field" />
             </Field>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="in_stock"
-                defaultChecked={editing?.in_stock ?? true}
-                className="h-4 w-4 accent-[#FFC700]"
-              />
-              Tem em estoque
-            </label>
+            {!editing ? (
+              <Field label="Quantidade em estoque">
+                <input
+                  name="initial_stock"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100000}
+                  placeholder="0"
+                  className="field"
+                />
+              </Field>
+            ) : editing.track_stock ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[13px] font-semibold text-muted">Estoque</span>
+                  <b className="text-[15px]">
+                    {editing.stock_qty === 0
+                      ? "Esgotado"
+                      : editing.stock_qty === 1
+                        ? "1 unidade"
+                        : `${editing.stock_qty} unidades`}
+                  </b>
+                </span>
+                <Link
+                  href={`/admin/estoque?mover=${editing.id}&tipo=entrada`}
+                  className="text-[13px] font-semibold text-brand"
+                >
+                  Dar entrada
+                </Link>
+              </div>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="in_stock"
+                    defaultChecked={editing.in_stock}
+                    className="h-4 w-4 accent-[#FFC700]"
+                  />
+                  Tem em estoque
+                </label>
+                <p className="-mt-1 text-xs text-muted">
+                  Para o sistema controlar sozinho,{" "}
+                  <Link href={`/admin/estoque?mover=${editing.id}&tipo=ajuste`} className="font-semibold text-brand">
+                    informe quantas unidades tem
+                  </Link>
+                  .
+                </p>
+              </>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"

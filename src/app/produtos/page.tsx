@@ -23,7 +23,7 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
   const [{ data }, { data: cats }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)")
+      .select("id, name, description, category_id, price_cents, image_path, in_stock, track_stock, stock_qty, product_categories(name)")
       .eq("active", true)
       .order("in_stock", { ascending: false })
       .order("sort_order")

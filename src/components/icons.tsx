@@ -174,3 +174,16 @@ export const ChatIcon = (p: P) => (
     <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
   </Svg>
 );
+export const BoxIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+    <path d="m3 8 9 5 9-5" />
+    <path d="M12 13v8" />
+  </Svg>
+);
+export const ReceiptIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Z" />
+    <path d="M9 8h6M9 12h6M9 16h3" />
+  </Svg>
+);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BagIcon, ImageIcon } from "./icons";
 import { formatPrice, whatsappLink } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
+import { FEW_LEFT } from "@/lib/stock";
 
 export type ProductView = {
   id: string;
@@ -11,6 +12,8 @@ export type ProductView = {
   price_cents: number;
   image_path: string | null;
   in_stock: boolean;
+  track_stock?: boolean;
+  stock_qty?: number;
 };
 
 export function ProductCard({
@@ -21,6 +24,7 @@ export function ProductCard({
   shopPhone: string | null;
 }) {
   const img = productImageUrl(product.image_path);
+  const fewLeft = product.in_stock && product.track_stock && (product.stock_qty ?? 0) <= FEW_LEFT;
   const msg = `Olá! Tenho interesse no produto ${product.name} (${formatPrice(product.price_cents)}). Está disponível?`;
   const link = shopPhone ? whatsappLink(shopPhone, msg) : null;
   const initials = product.name
@@ -54,6 +58,11 @@ export function ProductCard({
           {!product.in_stock && (
             <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-bad">
               Esgotado
+            </span>
+          )}
+          {fewLeft && (
+            <span className="absolute bottom-3 left-3 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-ink">
+              {product.stock_qty === 1 ? "Última unidade" : "Últimas unidades"}
             </span>
           )}
           {product.category && product.in_stock && (
