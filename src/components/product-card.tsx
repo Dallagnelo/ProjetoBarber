@@ -28,13 +28,12 @@ export function ProductCard({
   const msg = `Olá! Tenho interesse no produto ${product.name} (${formatPrice(product.price_cents)}). Está disponível?`;
   const link = shopPhone ? whatsappLink(shopPhone, msg) : null;
   const href = `/produtos/${product.id}`;
-  const framed = process.env.NEXT_PUBLIC_CARD === "B";
 
   return (
-    <article
-      className={`group flex min-w-0 flex-col gap-2.5 ${framed ? "rounded-[20px] border border-line bg-card p-2 pb-3" : ""}`}
-    >
-      <div className={`relative aspect-square overflow-hidden bg-card ${framed ? "rounded-[14px]" : "rounded-[18px]"}`}>
+    // foto solta (sem moldura), com o "Quero" no canto da foto e nome/preco embaixo.
+    // w-full: o card ocupa sempre a largura toda da coluna, com ou sem foto.
+    <article className="group flex w-full min-w-0 flex-col gap-2.5">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-card">
         <Link href={href} aria-label={`Ver ${product.name}`} className="block h-full w-full">
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -76,7 +75,7 @@ export function ProductCard({
           </a>
         )}
       </div>
-      <Link href={href} tabIndex={-1} aria-hidden="true" className={`flex flex-col gap-0.5 ${framed ? "px-1.5" : "px-0.5"}`}>
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="flex flex-col gap-0.5 px-0.5">
         {product.category && (
           <span className="truncate text-[11px] font-semibold uppercase tracking-[0.8px] text-muted">{product.category}</span>
         )}

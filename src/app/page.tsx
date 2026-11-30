@@ -255,7 +255,7 @@ async function HomeContent() {
           <SectionTitle title="PRODUTOS" href="/produtos" link="Ver vitrine" />
           <div className="-mx-5 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:px-0">
             {products.map((p) => (
-              <div key={p.id} className="flex w-[46%] shrink-0 snap-start lg:w-auto">
+              <div key={p.id} className="w-[46%] shrink-0 snap-start lg:w-auto">
                 <ProductCard
                   product={{ ...p, category: p.product_categories?.name ?? null }}
                   shopPhone={shop.phone}
