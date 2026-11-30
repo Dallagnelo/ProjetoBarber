@@ -27,77 +27,62 @@ export function ProductCard({
   const fewLeft = product.in_stock && product.track_stock && (product.stock_qty ?? 0) <= FEW_LEFT;
   const msg = `Olá! Tenho interesse no produto ${product.name} (${formatPrice(product.price_cents)}). Está disponível?`;
   const link = shopPhone ? whatsappLink(shopPhone, msg) : null;
-  const initials = product.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const href = `/produtos/${product.id}`;
+  const framed = process.env.NEXT_PUBLIC_CARD === "B";
 
   return (
-    <article className="card flex flex-col overflow-hidden rounded-[20px] transition-colors hover:border-line-2">
-      <Link
-        href={`/produtos/${product.id}`}
-        aria-label={`Ver ${product.name}`}
-        className="flex flex-1 flex-col"
-      >
-        <div className="relative aspect-square bg-ink-2">
+    <article
+      className={`group flex min-w-0 flex-col gap-2.5 ${framed ? "rounded-[20px] border border-line bg-card p-2 pb-3" : ""}`}
+    >
+      <div className={`relative aspect-square overflow-hidden bg-card ${framed ? "rounded-[14px]" : "rounded-[18px]"}`}>
+        <Link href={href} aria-label={`Ver ${product.name}`} className="block h-full w-full">
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={img}
               alt={product.name}
               loading="lazy"
-              className={`h-full w-full object-cover ${product.in_stock ? "" : "opacity-50 grayscale"}`}
+              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                product.in_stock ? "" : "opacity-50 grayscale"
+              }`}
             />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-line-2">
-              <ImageIcon size={40} />
+              <ImageIcon size={36} />
             </span>
           )}
-          {!product.in_stock && (
-            <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-bad">
-              Esgotado
-            </span>
-          )}
-          {fewLeft && (
-            <span className="absolute bottom-3 left-3 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-ink">
+        </Link>
+        {!product.in_stock ? (
+          <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-ink/90 px-2 py-0.5 text-[11px] font-bold text-bad">
+            Esgotado
+          </span>
+        ) : (
+          fewLeft && (
+            <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-ink/90 px-2 py-0.5 text-[11px] font-bold text-brand">
               {product.stock_qty === 1 ? "Última unidade" : "Últimas unidades"}
             </span>
-          )}
-          {product.category && product.in_stock && (
-            <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-semibold text-bone backdrop-blur">
-              {product.category}
-            </span>
-          )}
-        </div>
-        {/* nome e descricao com no maximo 2 linhas cada e altura fixa: os cards ficam alinhados, sem buraco */}
-        <div className="flex min-h-[94px] flex-col gap-1.5 px-3.5 pt-3.5 lg:px-4 lg:pt-4">
-          <b className="line-clamp-2 text-[15px] leading-snug">{product.name}</b>
-          {product.description && (
-            <p className="line-clamp-2 text-[13px] leading-snug text-muted">{product.description}</p>
-          )}
-        </div>
-      </Link>
-      <div className="flex flex-col gap-1.5 px-3.5 pb-3.5 lg:px-4 lg:pb-4">
-        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-base font-bold text-brand">
-            {formatPrice(product.price_cents)}
-          </span>
-          {link && product.in_stock && (
-            <a
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Pedir ${product.name} pelo WhatsApp`}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-bold text-ink hover:bg-brand-hover"
-            >
-              <BagIcon size={16} />
-              Quero
-            </a>
-          )}
-        </div>
+          )
+        )}
+        {link && product.in_stock && (
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Pedir ${product.name} pelo WhatsApp`}
+            className="absolute bottom-2 right-2 flex h-9 items-center gap-1.5 rounded-full bg-brand pl-2.5 pr-3.5 text-[13px] font-bold text-ink shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-transform hover:bg-brand-hover active:scale-95"
+          >
+            <BagIcon size={16} />
+            Quero
+          </a>
+        )}
       </div>
+      <Link href={href} tabIndex={-1} aria-hidden="true" className={`flex flex-col gap-0.5 ${framed ? "px-1.5" : "px-0.5"}`}>
+        {product.category && (
+          <span className="truncate text-[11px] font-semibold uppercase tracking-[0.8px] text-muted">{product.category}</span>
+        )}
+        <b className="line-clamp-2 text-[14px] font-semibold leading-snug">{product.name}</b>
+        <span className="mt-0.5 text-[15px] font-bold text-brand">{formatPrice(product.price_cents)}</span>
+      </Link>
     </article>
   );
 }
