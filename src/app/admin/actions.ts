@@ -331,16 +331,43 @@ export async function saveProduct(formData: FormData) {
     await supabase.storage.from("products").remove([oldImage]);
   }
 
+  // fotos extras: remove as marcadas e envia as novas
+  const removeGallery = formData.getAll("gallery_remove").map(String);
+  const newFiles = formData.getAll("gallery").filter((f): f is File => f instanceof File && f.size > 0);
+  if (removeGallery.length || newFiles.length) {
+    const { data: cur } = await supabase.from("products").select("gallery_paths").eq("id", productId).maybeSingle();
+    let gallery = (cur?.gallery_paths ?? []).filter((g) => !removeGallery.includes(g));
+    const toDelete = (cur?.gallery_paths ?? []).filter((g) => removeGallery.includes(g));
+    let failed = 0;
+    for (const [i, f] of newFiles.slice(0, Math.max(0, 8 - gallery.length)).entries()) {
+      const ext = IMAGE_TYPES[f.type];
+      if (!ext || f.size > 4 * 1024 * 1024) {
+        failed++;
+        continue;
+      }
+      const path = `${productId}/g-${Date.now()}-${i}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("products")
+        .upload(path, f, { contentType: f.type, cacheControl: "31536000", upsert: false });
+      if (upErr) failed++;
+      else gallery = [...gallery, path];
+    }
+    await supabase.from("products").update({ gallery_paths: gallery }).eq("id", productId);
+    if (toDelete.length) await supabase.storage.from("products").remove(toDelete);
+    if (failed) back(`${ret}?editar=${productId}`, { erro: `Produto salvo, mas ${failed} foto(s) não foram enviadas.` });
+  }
+
   back(ret, { ok: "Produto salvo." });
 }
 
 export async function deleteProduct(formData: FormData) {
   const { supabase } = await requireAdmin();
   const id = str(formData, "id");
-  const { data: cur } = await supabase.from("products").select("image_path").eq("id", id).maybeSingle();
+  const { data: cur } = await supabase.from("products").select("image_path, gallery_paths").eq("id", id).maybeSingle();
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) back("/admin/produtos", { erro: "Não foi possível excluir o produto." });
-  if (cur?.image_path) await supabase.storage.from("products").remove([cur.image_path]);
+  const files = [cur?.image_path, ...(cur?.gallery_paths ?? [])].filter((f): f is string => !!f);
+  if (files.length) await supabase.storage.from("products").remove(files);
   back("/admin/produtos", { ok: "Produto excluído." });
 }
 

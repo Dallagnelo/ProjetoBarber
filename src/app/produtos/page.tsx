@@ -55,7 +55,7 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
           <BagIcon size={18} />
         </span>
         <p className="m-0 text-[13px] leading-snug text-[#D6D0BA]">
-          Toque no <b className="text-brand">+</b> para pedir pelo WhatsApp e retire na barbearia.
+          Toque no produto para ver fotos e detalhes. Em <b className="text-brand">Quero</b>, você pede pelo WhatsApp e retira na barbearia.
         </p>
       </div>
       )}
@@ -79,7 +79,7 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
       )}
 
       {list.length ? (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
           {list.map((p) => (
             <ProductCard key={p.id} product={p} shopPhone={shop.phone} />
           ))}
