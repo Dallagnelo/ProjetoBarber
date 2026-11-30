@@ -230,20 +230,7 @@ export function BookingWizard(props: {
           </Link>
           {props.rescheduleId && <span className="text-[13px] font-semibold text-brand">Remarcando horário</span>}
         </div>
-        <h1 className="font-display m-0 text-[44px] leading-[0.95]">
-          {props.rescheduleId ? (
-            <>
-              ESCOLHA O<br />
-              NOVO HORÁRIO
-            </>
-          ) : (
-            <>
-              AGENDE SEU
-              <br />
-              HORÁRIO
-            </>
-          )}
-        </h1>
+        <h1 className="sr-only">{props.rescheduleId ? "Escolha o novo horário" : "Agende seu horário"}</h1>
       </header>
 
       {error && <Alert kind="error">{error}</Alert>}

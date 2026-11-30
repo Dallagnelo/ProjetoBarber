@@ -81,11 +81,7 @@ async function Content({
 
   return (
     <main className="flex flex-1 flex-col gap-[18px] px-5 pb-4 pt-7 lg:pt-4">
-      <h1 className="font-display m-0 text-[44px] leading-[0.95]">
-        MEUS
-        <br />
-        AGENDAMENTOS
-      </h1>
+      <h1 className="sr-only">Meus agendamentos</h1>
 
       {ok && <Alert kind="ok">{ok}</Alert>}
       {erro && <Alert kind="error">{erro}</Alert>}
