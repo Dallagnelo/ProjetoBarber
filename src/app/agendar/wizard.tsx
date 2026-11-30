@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Alert, Avatar, ServiceThumb } from "@/components/ui";
+import { Alert, Avatar, ServiceThumb, Ticket } from "@/components/ui";
 import { BackIcon, CheckIcon, ClockIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { barberSlots, worksOn, type Busy, type WorkingRange } from "@/lib/slots";
 import {
   dayNumber,
-  longDate,
   minutesInTz,
   minutesToTime,
   monthLong,
+  monthShort as monthShortOf,
+  WEEKDAY_LONG,
+  weekday,
   weekdayShort,
   ymdInTz,
   zonedToUtc,
@@ -257,9 +259,9 @@ export function BookingWizard(props: {
       {/* 1. Servico */}
       <Section n={1} title="Serviços" done={!!service && !showServices} id="sec-servico">
         {showServices ? (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col">
             {services.length === 0 && <p className="text-muted">Nenhum serviço disponível no momento.</p>}
-            {services.length > 1 && <p className="-mt-1 text-[13px] text-muted">Pode escolher mais de um. Ex.: corte + barba.</p>}
+            {services.length > 1 && <p className="-mt-1 mb-1 text-[13px] text-muted">Escolha um ou mais. O tempo e o valor somam sozinhos.</p>}
             {services.map((s) => {
               const sel = serviceIds.includes(s.id);
               return (
@@ -268,20 +270,24 @@ export function BookingWizard(props: {
                   type="button"
                   aria-pressed={sel}
                   onClick={() => toggleService(s.id)}
-                  className={`flex items-center gap-3.5 rounded-2xl p-4 text-left ${
-                    sel ? "border-2 border-brand bg-brand-tint p-[15px]" : "border border-line bg-card hover:border-line-2"
-                  }`}
+                  className="group flex items-center gap-3.5 border-b border-line py-3.5 text-left"
                 >
-                  <ServiceThumb src={s.photo_url} size={52} />
-                  <span className="flex flex-1 flex-col gap-1">
-                    <b className="text-base">{s.name}</b>
-                    <span className={`text-[13px] ${sel ? "text-[#C9C4B0]" : "text-muted"}`}>
-                      {s.description ? `${s.description} · ` : ""}
+                  <Picked sel={sel}>
+                    <ServiceThumb src={s.photo_url} size={56} className={sel ? "ring-2 ring-brand" : ""} />
+                  </Picked>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex items-baseline gap-2">
+                      <b className="text-[17px]">{s.name}</b>
+                      <span className="leader" aria-hidden />
+                      <span className={`font-display whitespace-nowrap text-2xl leading-none ${sel ? "text-brand" : ""}`}>
+                        {formatPrice(s.price_cents)}
+                      </span>
+                    </span>
+                    <span className="text-[13px] text-muted">
                       <span className="whitespace-nowrap">{formatDuration(s.duration_minutes)}</span>
+                      {s.description ? ` · ${s.description}` : ""}
                     </span>
                   </span>
-                  <span className={`text-base font-bold ${sel ? "text-brand" : ""}`}>{formatPrice(s.price_cents)}</span>
-                  {sel ? <CheckBadge /> : <EmptyBadge />}
                 </button>
               );
             })}
@@ -302,24 +308,25 @@ export function BookingWizard(props: {
         {!service ? (
           <Locked text="Escolha o serviço primeiro." />
         ) : showBarbers ? (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col">
             {eligibleBarbers.length > 1 && (
               <button
                 type="button"
                 aria-pressed={barberId === ANY}
                 onClick={() => pickBarber(ANY)}
-                className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${
-                  barberId === ANY ? "border-2 border-brand bg-brand-tint" : "border border-dashed border-line-2 bg-card"
-                }`}
+                className="flex items-center gap-3.5 border-b border-line py-3.5 text-left"
               >
-                <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-line text-brand">
-                  <ClockIcon size={24} />
-                </span>
+                <Picked sel={barberId === ANY} round>
+                  <span
+                    className={`flex h-14 w-14 items-center justify-center rounded-full bg-card-2 text-brass ${barberId === ANY ? "ring-2 ring-brand" : ""}`}
+                  >
+                    <ClockIcon size={24} />
+                  </span>
+                </Picked>
                 <span className="flex flex-1 flex-col gap-1">
-                  <b className="text-base">Qualquer barbeiro</b>
+                  <b className="text-[17px]">Qualquer barbeiro</b>
                   <span className="text-[13px] text-muted">Mostra todos os horários livres</span>
                 </span>
-                {barberId === ANY && <CheckBadge />}
               </button>
             )}
             {eligibleBarbers.length === 0 && <p className="text-muted">Nenhum barbeiro disponível para esse serviço.</p>}
@@ -331,19 +338,16 @@ export function BookingWizard(props: {
                   type="button"
                   aria-pressed={sel}
                   onClick={() => pickBarber(b.id)}
-                  className={`flex items-center gap-3.5 rounded-2xl text-left ${
-                    sel
-                      ? "border-2 border-brand bg-brand-tint px-[15px] py-[13px]"
-                      : "border border-line bg-card px-4 py-3.5 hover:border-line-2"
-                  }`}
+                  className="flex items-center gap-3.5 border-b border-line py-3.5 text-left"
                 >
-                  <Avatar name={b.name} active={sel} src={b.photo_url} />
+                  <Picked sel={sel} round>
+                    <Avatar name={b.name} size={56} active={sel} src={b.photo_url} />
+                  </Picked>
                   <span className="flex flex-1 flex-col gap-1">
-                    <b className="text-base">{b.name}</b>
+                    <b className="text-[17px]">{b.name}</b>
                     <Stars rating={ratingOf(b.id)} />
-                    {b.bio && <span className={`text-[13px] ${sel ? "text-[#C9C4B0]" : "text-muted"}`}>{b.bio}</span>}
+                    {b.bio && <span className="text-[13px] text-muted">{b.bio}</span>}
                   </span>
-                  {sel && <CheckBadge />}
                 </button>
               );
             })}
@@ -364,7 +368,7 @@ export function BookingWizard(props: {
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <b className="text-[15px] capitalize">{ymd ? monthLong(ymd) : ""}</b>
+              <b className="font-display text-[22px] capitalize leading-none text-brass">{ymd ? monthLong(ymd) : ""}</b>
               <span className="text-[13px] text-muted">{formatDuration(service.duration_minutes)}</span>
             </div>
             {openDays.length === 0 ? (
@@ -384,16 +388,12 @@ export function BookingWizard(props: {
                         setYmd(d);
                         setSlot(null);
                       }}
-                      className={`flex h-[72px] w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] ${
-                        sel
-                          ? "bg-brand text-ink"
-                          : open
-                            ? "border border-line bg-card"
-                            : "border border-dashed border-line text-faint"
+                      className={`flex h-[76px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] ${
+                        sel ? "bg-brand text-ink" : open ? "bg-card hover:bg-card-2" : "text-faint"
                       }`}
                     >
                       <span className={`text-xs font-bold ${!sel && open ? "text-muted" : ""}`}>{weekdayShort(d)}</span>
-                      <span className="font-display text-[28px] leading-none">{dayNumber(d)}</span>
+                      <span className={`font-display text-[30px] leading-none ${!open ? "line-through decoration-1" : ""}`}>{dayNumber(d)}</span>
                     </button>
                   );
                 })}
@@ -413,7 +413,7 @@ export function BookingWizard(props: {
                     ) : (
                       <button
                         type="button"
-                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-left"
+                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-brass-dim px-4 py-3 text-left"
                         disabled={pending}
                         onClick={enterWaitlist}
                       >
@@ -444,34 +444,21 @@ export function BookingWizard(props: {
           <Locked text="Escolha um horário para ver o resumo." />
         ) : (
           <div className="flex flex-col gap-4">
-            <section className="card overflow-hidden rounded-[20px]">
-              <div className="flex items-center gap-3.5 bg-brand px-5 py-[18px] text-ink">
-                <span className="font-display flex h-[52px] w-[52px] items-center justify-center rounded-full bg-ink text-2xl text-brand">
-                  {chosenBarber.name
-                    .split(/\s+/)
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase()}
-                </span>
-                <div className="flex flex-col gap-0.5">
-                  <span className="eyebrow">SEU BARBEIRO</span>
-                  <b className="text-lg">{chosenBarber.name}</b>
-                </div>
+            <Ticket ymd={ymd} top={weekdayLong(ymd)} month={monthShortOf(ymd)} hero>
+              <span className="font-display block text-[40px] leading-[0.9] text-brand">
+                {minutesToTime(slot.minutes)}
+                <span className="ml-1.5 text-xl text-muted">até {minutesToTime(slot.minutes + service.duration_minutes)}</span>
+              </span>
+              <b className="mt-2 block text-[17px]">{service.name}</b>
+              <span className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
+                <Avatar name={chosenBarber.name} size={24} src={chosenBarber.photo_url} />
+                com <b className="font-semibold text-bone">{chosenBarber.name}</b>
+              </span>
+              <div className="mt-3 flex items-baseline justify-between border-t border-dotted border-brass-dim pt-2.5 text-[13px] text-muted">
+                <span>{formatDuration(service.duration_minutes)} · pagar na barbearia</span>
+                <span className="font-display text-[24px] text-bone">{formatPrice(service.price_cents)}</span>
               </div>
-              <dl className="m-0 flex flex-col px-5 py-1.5">
-                <Row label="Serviço" value={service.name} />
-                <Row label="Data" value={longDate(ymd)} />
-                <Row
-                  label="Horário"
-                  value={`${minutesToTime(slot.minutes)} às ${minutesToTime(slot.minutes + service.duration_minutes)}`}
-                />
-                <div className="flex justify-between py-3.5">
-                  <dt className="text-sm text-muted">Total</dt>
-                  <dd className="m-0 text-lg font-bold text-brand">{formatPrice(service.price_cents)}</dd>
-                </div>
-              </dl>
-            </section>
+            </Ticket>
             <div className="flex flex-col gap-2">
               <label htmlFor="obs" className="label">
                 Observação para o barbeiro (opcional)
@@ -495,9 +482,21 @@ export function BookingWizard(props: {
       <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
         {showServices && service ? (
           // servicos escolhidos: o botao de baixo leva para o barbeiro
-          <button type="button" className="btn-primary w-full" onClick={doneServices}>
-            Continuar · {formatDuration(service.duration_minutes)} · {formatPrice(service.price_cents)}
-          </button>
+          <div className="flex h-[62px] items-center gap-3 rounded-[18px] bg-brand pl-5 pr-2 text-ink">
+            <span className="flex flex-col leading-tight">
+              <small className="text-xs font-semibold text-ink/70">
+                {serviceIds.length} {serviceIds.length === 1 ? "serviço" : "serviços"} · {formatDuration(service.duration_minutes)}
+              </small>
+              <b className="font-display text-[28px] font-normal leading-none">{formatPrice(service.price_cents)}</b>
+            </span>
+            <button
+              type="button"
+              onClick={doneServices}
+              className="ml-auto flex h-[46px] items-center rounded-[13px] bg-ink px-5 text-[15px] font-extrabold text-brand"
+            >
+              {barberId ? "Continuar" : "Escolher barbeiro"}
+            </button>
+          </div>
         ) : (
         <button type="button" className="btn-primary w-full" disabled={!slot || pending || !!props.blocked} onClick={confirm}>
           {pending
@@ -532,16 +531,16 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className={`flex scroll-mt-4 flex-col gap-3 ${locked ? "opacity-60" : ""}`}>
-      <h2 id={`${id}-t`} className="m-0 flex items-center gap-2.5 text-[15px] font-bold">
-        <span
-          className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] ${
-            done ? "bg-brand text-ink" : locked ? "border border-line text-muted" : "border-2 border-brand text-brand"
-          }`}
-        >
-          {done ? <CheckIcon size={14} /> : n}
-        </span>
-        {title}
+    <section id={id} aria-labelledby={`${id}-t`} className={`flex scroll-mt-4 flex-col gap-3 ${locked ? "opacity-50" : ""}`}>
+      <h2 id={`${id}-t`} className="m-0 flex items-baseline justify-between gap-3">
+        <span className="section-title">{title}</span>
+        {done ? (
+          <span className="flex items-center gap-1 text-[13px] font-semibold text-brass">
+            <CheckIcon size={14} /> Feito
+          </span>
+        ) : (
+          <span className="text-[13px] text-muted">{n} de 4</span>
+        )}
       </h2>
       {children}
     </section>
@@ -550,7 +549,7 @@ function Section({
 
 function Chosen({ title, detail, onChange }: { title: string; detail: string; onChange: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate text-[15px]">{title}</b>
         <span className="text-[13px] text-muted">{detail}</span>
@@ -563,23 +562,24 @@ function Chosen({ title, detail, onChange }: { title: string; detail: string; on
 }
 
 function Locked({ text }: { text: string }) {
-  return <p className="rounded-2xl border border-dashed border-line px-4 py-3.5 text-[13px] text-muted">{text}</p>;
+  return <p className="text-[13px] text-muted">{text}</p>;
 }
 
-function CheckBadge() {
+/** Foto/avatar com o selo de escolhido no canto */
+function Picked({ sel, round = false, children }: { sel: boolean; round?: boolean; children: React.ReactNode }) {
   return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-ink">
-      <CheckIcon size={16} />
+    <span className="relative shrink-0">
+      {children}
+      {sel && (
+        <span
+          className={`absolute flex h-[22px] w-[22px] items-center justify-center rounded-full bg-brand text-ink ring-[3px] ring-ink ${
+            round ? "-bottom-0.5 -right-0.5" : "-bottom-1.5 -right-1.5"
+          }`}
+        >
+          <CheckIcon size={13} />
+        </span>
+      )}
     </span>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-line py-3.5">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="m-0 text-right text-sm font-semibold">{value}</dd>
-    </div>
   );
 }
 
@@ -605,15 +605,15 @@ function SlotGroups({
       </>
     );
   const groups = [
-    { label: "MANHÃ", list: slots.filter((s) => s.minutes < 12 * 60) },
-    { label: "TARDE", list: slots.filter((s) => s.minutes >= 12 * 60 && s.minutes < 18 * 60) },
-    { label: "NOITE", list: slots.filter((s) => s.minutes >= 18 * 60) },
+    { label: "Manhã", list: slots.filter((s) => s.minutes < 12 * 60) },
+    { label: "Tarde", list: slots.filter((s) => s.minutes >= 12 * 60 && s.minutes < 18 * 60) },
+    { label: "Noite", list: slots.filter((s) => s.minutes >= 18 * 60) },
   ].filter((g) => g.list.length);
   return (
     <>
       {groups.map((g) => (
         <div key={g.label} className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-bold tracking-[1px] text-muted">{g.label}</span>
+          <span className="text-[13px] font-semibold text-muted">{g.label}</span>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {g.list.map((s) => {
               const sel = s.minutes === selected;
@@ -628,8 +628,8 @@ function SlotGroups({
                     sel
                       ? "bg-brand font-bold text-ink"
                       : s.free
-                        ? "border border-line bg-card font-semibold"
-                        : "border border-dashed border-line text-faint line-through"
+                        ? "bg-card font-semibold hover:bg-card-2"
+                        : "text-faint line-through"
                   }`}
                 >
                   {minutesToTime(s.minutes)}
@@ -644,8 +644,8 @@ function SlotGroups({
   );
 }
 
-function EmptyBadge() {
-  return <span className="h-7 w-7 shrink-0 rounded-full border-2 border-line-2" aria-hidden />;
+function weekdayLong(ymd: string) {
+  return WEEKDAY_LONG[weekday(ymd)];
 }
 
 export function Stars({ rating }: { rating: Rating | null }) {

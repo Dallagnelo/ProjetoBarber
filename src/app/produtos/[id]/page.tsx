@@ -76,8 +76,8 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
 
       {p.description && (
         <section className="flex flex-col gap-1.5">
-          <h2 className="m-0 text-[13px] font-bold tracking-[1px] text-muted">DESCRIÇÃO</h2>
-          <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-[#D6D6D6]">{p.description}</p>
+          <h2 className="m-0 text-[13px] font-semibold text-muted">Descrição</h2>
+          <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-[#DDD6C9]">{p.description}</p>
         </section>
       )}
 

@@ -128,3 +128,15 @@ export function formatTime(date: Date, tz: string) {
 export function nowMs() {
   return Date.now();
 }
+
+/** "DEZ" */
+export function monthShort(ymd: string) {
+  return MONTH_SHORT[Number(ymd.slice(5, 7)) - 1];
+}
+
+/** "Hoje", "Amanhã" ou o dia da semana ("Terça") */
+export function dayLabel(ymd: string, todayYmd: string) {
+  if (ymd === todayYmd) return "Hoje";
+  if (ymd === addDays(todayYmd, 1)) return "Amanhã";
+  return WEEKDAY_LONG[weekday(ymd)];
+}

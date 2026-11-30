@@ -90,7 +90,7 @@ export function DayGrid({
     <div style={{ minWidth: TIME_COL + barbers.length * 170 }}>
       {/* cabeçalho fixo com os barbeiros */}
       <div
-        className="sticky top-0 z-20 grid h-16 border-b border-line bg-[#141414]"
+        className="sticky top-0 z-20 grid h-16 border-b border-line bg-ink-2"
         style={{ gridTemplateColumns: cols }}
       >
         <span />
@@ -116,7 +116,7 @@ export function DayGrid({
         {lines.map((m) => (
           <div
             key={m}
-            className={`pointer-events-none absolute right-0 border-t ${m % 60 ? "border-dashed border-[#1F1F1F]" : "border-[#2A2A2A]"}`}
+            className={`pointer-events-none absolute right-0 border-t ${m % 60 ? "border-dashed border-[#211e19]" : "border-line"}`}
             style={{ top: y(m), left: m % 60 ? TIME_COL : 0 }}
           >
             {m % 60 === 0 && m < dayEnd && (
@@ -154,7 +154,7 @@ export function DayGrid({
                 />
               ))}
               {off && (
-                <span className="sticky top-20 mx-auto mt-4 block w-fit rounded-full border border-line bg-[#141414] px-3 py-1 text-xs font-semibold text-muted">
+                <span className="sticky top-20 mx-auto mt-4 block w-fit rounded-full border border-line bg-ink-2 px-3 py-1 text-xs font-semibold text-muted">
                   Não atende hoje
                 </span>
               )}
@@ -165,7 +165,7 @@ export function DayGrid({
                 return (
                   <div
                     key={k}
-                    className="absolute inset-x-1.5 flex items-center justify-center rounded-lg border border-dashed border-line-2 bg-[#161616] px-2 text-center text-xs font-semibold text-muted"
+                    className="absolute inset-x-1.5 flex items-center justify-center rounded-lg border border-dashed border-line-2 bg-ink-2 px-2 text-center text-xs font-semibold text-muted"
                     style={{ top: y(s) + 2, height: (e - s) * PX_PER_MIN - 4 }}
                   >
                     {o.reason || "Folga"} · {minutesToTime(s)} às {minutesToTime(e)}
@@ -193,10 +193,10 @@ export function DayGrid({
                         short ? "items-center gap-2" : "flex-col justify-start gap-0.5 py-1.5"
                       } ${
                         isSel
-                          ? "border-l-ink bg-brand text-ink ring-2 ring-brand ring-offset-2 ring-offset-[#141414]"
+                          ? "border-l-ink bg-brand text-ink ring-2 ring-brand ring-offset-2 ring-offset-ink-2"
                           : done
-                            ? "border-l-line-2 bg-[#1A1A1A] text-muted hover:bg-[#202020]"
-                            : "border-l-brand bg-[#222] hover:bg-[#2A2A2A]"
+                            ? "border-l-line-2 bg-card text-muted hover:bg-card-2"
+                            : "border-l-brand bg-card-2 hover:bg-[#2c271f]"
                       }`}
                       style={{ top: y(s) + 2, height: h }}
                     >

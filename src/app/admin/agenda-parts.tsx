@@ -112,7 +112,7 @@ export function WeekView({
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const today = ymdInTz(new Date(), tz);
   return (
-    <section className="overflow-x-auto rounded-[20px] border border-line bg-[#141414]">
+    <section className="overflow-x-auto rounded-[20px] border border-line bg-ink-2">
       <div className="grid min-w-[980px] grid-cols-7">
         {days.map((d, i) => {
           const list = appts.filter((a) => ymdInTz(new Date(a.starts_at), tz) === d);
@@ -142,7 +142,7 @@ export function WeekView({
                         ? "text-faint line-through"
                         : a.status === "scheduled"
                           ? "border-l-4 border-brand bg-[#222]"
-                          : "bg-[#1C1C1C] text-muted"
+                          : "bg-card text-muted"
                     }`}
                   >
                     <b className="truncate">

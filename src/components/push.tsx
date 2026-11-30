@@ -177,7 +177,7 @@ export function PushBanner() {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="text-[15px]">Não perca seu horário</b>
-        <span className="text-[13px] text-[#C9C4B0]">
+        <span className="text-[13px] text-[#CFC7B8]">
           {state === "ios-install"
             ? "Adicione o app à tela de início para receber lembretes."
             : "Ative os lembretes de 1 dia e 2h antes do corte."}

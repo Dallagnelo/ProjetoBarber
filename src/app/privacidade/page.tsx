@@ -79,7 +79,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section className="flex flex-col gap-2">
       <h2 className="m-0 text-[17px] font-bold text-brand">{title}</h2>
-      <div className="text-[#D6D6D6]">{children}</div>
+      <div className="text-[#DDD6C9]">{children}</div>
     </section>
   );
 }

@@ -138,7 +138,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       <div className="flex flex-wrap items-start gap-5">
         <section
           aria-label="Agenda por barbeiro"
-          className="max-h-[calc(100dvh-120px)] min-w-0 flex-[999_1_560px] overflow-auto rounded-[20px] border border-line bg-[#141414]"
+          className="max-h-[calc(100dvh-120px)] min-w-0 flex-[999_1_560px] overflow-auto rounded-[20px] border border-line bg-ink-2"
         >
           {barbers.length === 0 ? (
             <p className="p-6 text-muted">
@@ -243,7 +243,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               </div>
             </dl>
             {selected.notes && (
-              <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#C4C4C4]">“{selected.notes}”</div>
+              <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#CFC7B8]">“{selected.notes}”</div>
             )}
             <ReminderLink
               phone={selected.client_phone}

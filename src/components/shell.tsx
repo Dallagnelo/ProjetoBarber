@@ -62,7 +62,7 @@ async function StaffLink() {
   return (
     <Link
       href="/admin"
-      className="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-[#C4C4C4] hover:bg-card"
+      className="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-[#CFC7B8] hover:bg-card"
     >
       <ChartIcon size={18} />
       Painel
@@ -86,7 +86,7 @@ export function TopNav({ active }: { active?: NavKey }) {
               href={href}
               aria-current={active === key ? "page" : undefined}
               className={`flex h-11 items-center gap-2 rounded-xl px-4 text-sm ${
-                active === key ? "bg-card font-bold text-brand" : "font-medium text-[#C4C4C4] hover:bg-card"
+                active === key ? "bg-card font-bold text-brand" : "font-medium text-[#CFC7B8] hover:bg-card"
               }`}
             >
               <Icon size={18} />
