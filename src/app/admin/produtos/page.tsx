@@ -8,6 +8,7 @@ import { getShop, requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
 import { deleteCategory, deleteProduct, saveCategory, saveProduct } from "../actions";
+import { GalleryInput } from "./gallery-input";
 import { ImageInput } from "./image-input";
 
 export default function ProdutosAdminPage({ searchParams }: PageProps<"/admin/produtos">) {
@@ -167,10 +168,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/produtos">, "sea
                 Remover foto atual
               </label>
             )}
+            <GalleryInput
+              key={editing?.id ?? "novo"}
+              current={(editing?.gallery_paths ?? []).map((path) => ({ path, url: productImageUrl(path)! }))}
+            />
             <Field label="Nome">
               <input name="name" defaultValue={editing?.name} required maxLength={120} className="field" />
             </Field>
-            <Field label="Descrição curta">
+            <Field label="Descrição">
               <textarea
                 name="description"
                 defaultValue={editing?.description ?? ""}

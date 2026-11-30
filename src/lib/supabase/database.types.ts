@@ -320,6 +320,7 @@ export type Database = {
           category: string | null;
           category_id: string | null;
           created_at: string;
+          gallery_paths: string[];
           description: string | null;
           id: string;
           image_path: string | null;
@@ -334,6 +335,7 @@ export type Database = {
           category?: string | null;
           category_id?: string | null;
           created_at?: string;
+          gallery_paths?: string[];
           description?: string | null;
           id?: string;
           image_path?: string | null;
@@ -347,6 +349,7 @@ export type Database = {
           category?: string | null;
           category_id?: string | null;
           created_at?: string;
+          gallery_paths?: string[];
           description?: string | null;
           id?: string;
           image_path?: string | null;
