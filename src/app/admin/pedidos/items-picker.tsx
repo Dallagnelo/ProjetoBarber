@@ -16,7 +16,7 @@ export type PickerProduct = {
 export function ItemsPicker({ products }: { products: PickerProduct[] }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
-  const max = (p: PickerProduct) => (p.track_stock ? p.stock_qty : 999);
+  const max = (p: PickerProduct) => (p.track_stock ? p.stock_qty : p.in_stock ? 999 : 0);
   const set = (p: PickerProduct, n: number) => setQty((s) => ({ ...s, [p.id]: Math.max(0, Math.min(max(p), n)) }));
   const total = products.reduce((s, p) => s + (qty[p.id] ?? 0) * p.price_cents, 0);
   const count = Object.values(qty).reduce((s, n) => s + n, 0);

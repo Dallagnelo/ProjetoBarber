@@ -285,7 +285,8 @@ export async function saveProduct(formData: FormData) {
     category_id: str(formData, "category_id") || null,
     price_cents: price,
     // com controle de estoque ligado o banco recalcula sozinho pela quantidade
-    in_stock: formData.get("in_stock") === "on",
+    // o campo so aparece em produto sem controle de estoque; produto novo sem quantidade fica disponivel
+    in_stock: formData.has("in_stock_field") ? formData.get("in_stock") === "on" : true,
     active: formData.get("active") === "on",
     sort_order: Number(str(formData, "sort_order")) || 0,
   };
