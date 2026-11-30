@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BottomNav, MobileShell } from "@/components/shell";
+import { BottomNav, MobileShell, PageHeader } from "@/components/shell";
 import { BellIcon, CalendarIcon, BagIcon, StarIcon } from "@/components/icons";
 import { PushCard } from "@/components/push";
 import { getShop, requireUser } from "@/lib/auth";
-import { formatTime, nowMs, shortDate, ymdInTz } from "@/lib/time";
+import { addDays, nowMs, ymdInTz } from "@/lib/time";
 import { MarkRead } from "./mark-read";
 
 export default function NotificacoesPage() {
@@ -13,18 +13,21 @@ export default function NotificacoesPage() {
       <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
         <Content />
       </Suspense>
-      <BottomNav active="inicio" />
+      <BottomNav />
     </MobileShell>
   );
 }
 
+// Data curta para caber ao lado do titulo: "agora", "há 5 min", "há 3 h", "ontem", "24/11"
 function when(iso: string, tz: string) {
   const d = new Date(iso);
   const diff = nowMs() - d.getTime();
   if (diff < 60_000) return "agora";
   if (diff < 3_600_000) return `há ${Math.floor(diff / 60_000)} min`;
   if (diff < 86_400_000) return `há ${Math.floor(diff / 3_600_000)} h`;
-  return `${shortDate(ymdInTz(d, tz))} · ${formatTime(d, tz)}`;
+  const ymd = ymdInTz(d, tz);
+  if (ymd === addDays(ymdInTz(new Date(nowMs()), tz), -1)) return "ontem";
+  return `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
 }
 
 async function Content() {
@@ -41,7 +44,7 @@ async function Content() {
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <MarkRead unread={unread} />
-      <h1 className="sr-only">Notificações</h1>
+      <PageHeader title="Notificações" backHref="/" bell={false} />
       <PushCard />
       {!list.length ? (
         <div className="card flex flex-col items-center gap-2 rounded-[20px] p-8 text-center">

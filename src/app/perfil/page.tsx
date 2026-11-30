@@ -2,8 +2,9 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, Avatar } from "@/components/ui";
-import { BottomNav, MobileShell } from "@/components/shell";
-import { LogoutIcon } from "@/components/icons";
+import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
+import { PhoneInput } from "@/components/phone-input";
+import { LockIcon, LogoutIcon, NextIcon } from "@/components/icons";
 import { PushCard } from "@/components/push";
 import { requireUser } from "@/lib/auth";
 import { updateProfile } from "./actions";
@@ -21,7 +22,7 @@ export default function PerfilPage({ searchParams }: PageProps<"/perfil">) {
 
 async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParams">) {
   const params = await searchParams;
-  const { profile } = await requireUser("/perfil");
+  const { profile, email } = await requireUser("/perfil");
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <h1 className="sr-only">Meu perfil</h1>
@@ -29,12 +30,13 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
       {params.ok === "senha" && <Alert kind="ok">Senha alterada com sucesso.</Alert>}
       <div className="flex items-center gap-3.5">
         <Avatar name={profile.full_name || "?"} active />
-        <div className="flex flex-col">
-          <b className="text-lg">{profile.full_name || "Sem nome"}</b>
-          <span className="text-[13px] text-muted">
-            {profile.role === "admin" ? "Administrador" : profile.role === "barber" ? "Barbeiro" : "Cliente"}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <b className="truncate text-lg">{profile.full_name || "Sem nome"}</b>
+          <span className="truncate text-[13px] text-muted">
+            {email ?? (profile.role === "admin" ? "Administrador" : profile.role === "barber" ? "Barbeiro" : "Cliente")}
           </span>
         </div>
+        <NotificationBell className="lg:hidden" />
       </div>
 
       <PushCard />
@@ -46,10 +48,21 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
         </label>
         <label className="flex flex-col gap-2">
           <span className="label">WhatsApp</span>
-          <input name="phone" type="tel" defaultValue={profile.phone ?? ""} className="field" />
+          <PhoneInput name="phone" defaultValue={profile.phone} />
         </label>
         <SubmitButton className="btn-primary-sm self-start">Salvar</SubmitButton>
       </form>
+
+      <Link href="/nova-senha?de=perfil" className="card flex items-center gap-3 px-4 py-3.5 hover:border-line-2">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-line text-muted">
+          <LockIcon size={20} />
+        </span>
+        <span className="flex flex-1 flex-col">
+          <b className="text-[15px]">Trocar senha</b>
+          <span className="text-[13px] text-muted">Crie uma senha nova para entrar</span>
+        </span>
+        <NextIcon size={18} className="text-faint" />
+      </Link>
 
       {profile.role !== "client" && (
         <Link href="/admin" className="btn-ghost">

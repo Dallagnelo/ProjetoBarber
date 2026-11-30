@@ -7,13 +7,14 @@ export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub as string | undefined;
-  if (!userId) return { supabase, userId: null, profile: null };
+  const email = (data?.claims?.email as string | undefined) ?? null;
+  if (!userId) return { supabase, userId: null, email: null, profile: null };
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, full_name, phone, role")
     .eq("id", userId)
     .single();
-  return { supabase, userId, profile };
+  return { supabase, userId, email, profile };
 });
 
 export async function requireUser(next: string) {

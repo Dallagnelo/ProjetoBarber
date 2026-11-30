@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BottomNav, MobileShell } from "@/components/shell";
+import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { ProductCard } from "@/components/product-card";
 import { BagIcon } from "@/components/icons";
 import { getSession, getShop } from "@/lib/auth";
@@ -37,16 +37,19 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
 
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-10 pt-6 lg:pt-4">
-      <header className="flex items-end justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="eyebrow text-brand">{shop.name.toUpperCase()}</span>
           <h1 className="m-0 text-xl font-bold">Produtos</h1>
         </div>
-        {all.length > 0 && (
-          <span className="pb-0.5 text-[13px] text-muted">
-            {list.length} {list.length === 1 ? "item" : "itens"}
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          {all.length > 0 && (
+            <span className="text-[13px] text-muted">
+              {list.length} {list.length === 1 ? "item" : "itens"}
+            </span>
+          )}
+          <NotificationBell className="lg:hidden" />
+        </div>
       </header>
 
 

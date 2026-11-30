@@ -89,14 +89,16 @@ export async function updatePassword(formData: FormData) {
   const supabase = await createClient();
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 6) redirect(`/nova-senha?erro=${encodeURIComponent("Use pelo menos 6 caracteres.")}`);
-  if (password !== confirm) redirect(`/nova-senha?erro=${encodeURIComponent("As senhas não são iguais.")}`);
+  // mantem o "voltar para o perfil" quando a troca veio de la
+  const back = formData.get("de") === "perfil" ? "&de=perfil" : "";
+  if (password.length < 6) redirect(`/nova-senha?erro=${encodeURIComponent("Use pelo menos 6 caracteres.")}${back}`);
+  if (password !== confirm) redirect(`/nova-senha?erro=${encodeURIComponent("As senhas não são iguais.")}${back}`);
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     const msg = error.message.toLowerCase().includes("session")
       ? "O link expirou. Peça um novo em Esqueci minha senha."
       : translate(error.message);
-    redirect(`/nova-senha?erro=${encodeURIComponent(msg)}`);
+    redirect(`/nova-senha?erro=${encodeURIComponent(msg)}${back}`);
   }
   redirect("/perfil?ok=senha");
 }

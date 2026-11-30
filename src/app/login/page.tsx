@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, LogoMark } from "@/components/ui";
 import { MobileShell } from "@/components/shell";
+import { PhoneInput } from "@/components/phone-input";
 import { BackIcon } from "@/components/icons";
 import { googleLoginEnabled } from "@/lib/auth-providers";
 import { signIn, signInWithGoogle, signUp } from "./actions";
@@ -71,7 +72,7 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
             </label>
             <label className="flex flex-col gap-2">
               <span className="label">WhatsApp</span>
-              <input name="phone" type="tel" autoComplete="tel" placeholder="(11) 9 0000-0000" className="field" />
+              <PhoneInput name="phone" />
             </label>
           </>
         )}

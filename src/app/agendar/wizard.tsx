@@ -10,9 +10,11 @@ import { barberSlots, worksOn, type Busy, type WorkingRange } from "@/lib/slots"
 import {
   dayNumber,
   longDate,
+  minutesInTz,
   minutesToTime,
   monthLong,
   weekdayShort,
+  ymdInTz,
   zonedToUtc,
 } from "@/lib/time";
 import { createBooking, joinWaitlist } from "./actions";
@@ -149,7 +151,10 @@ export function BookingWizard(props: {
         else if (!cur.free && s.free) byMinute.set(s.minutes, { minutes: s.minutes, free: true, barberId: id });
       }
     }
-    return [...byMinute.values()].sort((a, b) => a.minutes - b.minutes);
+    // horarios de hoje que ja passaram somem (antes apareciam riscados, iguais aos ocupados)
+    const now = new Date();
+    const nowMin = ymdInTz(now, tz) === ymd ? minutesInTz(now, tz) : -1;
+    return [...byMinute.values()].filter((s) => s.minutes > nowMin).sort((a, b) => a.minutes - b.minutes);
   }, [ymd, service, candidateIds, busy, tz, hours, interval]);
 
   const chosenBarber = barbers.find((b) => b.id === (slot?.barberId ?? barberId)) ?? null;
@@ -214,7 +219,6 @@ export function BookingWizard(props: {
   }
 
   const showServices = !service || editing === "service";
-  const sumIds = (ids: string[]) => ids.map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s);
   const showBarbers = !!service && (!barberId || editing === "barber");
   const barberLabel = barberId === ANY ? "Qualquer barbeiro" : (barbers.find((b) => b.id === barberId)?.name ?? "");
 
@@ -273,7 +277,7 @@ export function BookingWizard(props: {
                     <b className="text-base">{s.name}</b>
                     <span className={`text-[13px] ${sel ? "text-[#C9C4B0]" : "text-muted"}`}>
                       {s.description ? `${s.description} · ` : ""}
-                      {formatDuration(s.duration_minutes)}
+                      <span className="whitespace-nowrap">{formatDuration(s.duration_minutes)}</span>
                     </span>
                   </span>
                   <span className={`text-base font-bold ${sel ? "text-brand" : ""}`}>{formatPrice(s.price_cents)}</span>
@@ -281,12 +285,6 @@ export function BookingWizard(props: {
                 </button>
               );
             })}
-            {service && (
-              <button type="button" className="btn-primary w-full" onClick={doneServices}>
-                Continuar · {sumIds(serviceIds).length > 1 ? `${sumIds(serviceIds).length} serviços · ` : ""}
-                {formatDuration(service.duration_minutes)} · {formatPrice(service.price_cents)}
-              </button>
-            )}
           </div>
         ) : (
           service && (
@@ -495,6 +493,12 @@ export function BookingWizard(props: {
       </Section>
 
       <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
+        {showServices && service ? (
+          // servicos escolhidos: o botao de baixo leva para o barbeiro
+          <button type="button" className="btn-primary w-full" onClick={doneServices}>
+            Continuar · {formatDuration(service.duration_minutes)} · {formatPrice(service.price_cents)}
+          </button>
+        ) : (
         <button type="button" className="btn-primary w-full" disabled={!slot || pending || !!props.blocked} onClick={confirm}>
           {pending
             ? "Confirmando..."
@@ -506,6 +510,7 @@ export function BookingWizard(props: {
                   ? "Escolha o barbeiro"
                   : "Escolha um horário"}
         </button>
+        )}
       </div>
     </main>
   );
@@ -591,7 +596,7 @@ function SlotGroups({
   onPick: (s: DaySlot) => void;
   waitlist: React.ReactNode;
 }) {
-  if (!slots.length) return <p className="text-sm text-muted">Sem horários nesse dia.</p>;
+  if (!slots.length) return <p className="text-sm text-muted">Sem horários livres nesse dia. Escolha outro dia.</p>;
   if (!slots.some((s) => s.free))
     return (
       <>
