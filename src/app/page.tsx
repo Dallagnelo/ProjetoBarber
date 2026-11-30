@@ -54,7 +54,7 @@ async function HomeContent() {
       supabase
         .from("products")
         .select(
-          "id, name, description, category_id, price_cents, image_path, in_stock, product_categories(name)",
+          "id, name, description, category_id, price_cents, image_path, in_stock, track_stock, stock_qty, product_categories(name)",
         )
         .eq("active", true)
         .eq("in_stock", true)

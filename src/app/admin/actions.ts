@@ -284,7 +284,9 @@ export async function saveProduct(formData: FormData) {
     description: str(formData, "description").slice(0, 600) || null,
     category_id: str(formData, "category_id") || null,
     price_cents: price,
-    in_stock: formData.get("in_stock") === "on",
+    // com controle de estoque ligado o banco recalcula sozinho pela quantidade
+    // o campo so aparece em produto sem controle de estoque; produto novo sem quantidade fica disponivel
+    in_stock: formData.has("in_stock_field") ? formData.get("in_stock") === "on" : true,
     active: formData.get("active") === "on",
     sort_order: Number(str(formData, "sort_order")) || 0,
   };
@@ -300,6 +302,17 @@ export async function saveProduct(formData: FormData) {
     const { data, error } = await supabase.from("products").insert(row).select("id").single();
     if (error || !data) back(reopen, { erro: "Não foi possível salvar o produto." });
     productId = data!.id;
+    // quantidade inicial: liga o controle de estoque do produto
+    const initial = str(formData, "initial_stock");
+    const qty = Number(initial);
+    if (initial !== "" && Number.isInteger(qty) && qty >= 0) {
+      await supabase.rpc("stock_move", {
+        p_product: productId,
+        p_kind: qty > 0 ? "entrada" : "ajuste",
+        p_qty: qty,
+        p_note: "Estoque inicial",
+      });
+    }
     // produto novo na vitrine: avisa os clientes (se marcado)
     if (row.active && formData.get("notify") === "on") {
       await supabase.rpc("send_announcement", {
@@ -464,4 +477,94 @@ export async function sendAnnouncement(formData: FormData) {
   });
   if (error) back(`${ret}?novo=1`, { erro: "Não foi possível enviar o aviso." });
   back(ret, { ok: `Aviso enviado para ${data ?? 0} ${data === 1 ? "pessoa" : "pessoas"}. Chega em até 1 minuto.` });
+}
+
+// ---------------- Estoque ----------------
+const STOCK_KINDS = ["entrada", "perda", "ajuste"] as const;
+
+export async function moveStock(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = safePath(str(formData, "return"), "/admin/estoque");
+  const productId = str(formData, "product_id");
+  const kind = str(formData, "kind") as (typeof STOCK_KINDS)[number];
+  const qty = Number(str(formData, "qty"));
+  const reopen = `/admin/estoque?mover=${productId || "1"}&tipo=${kind}`;
+  if (!productId) back(reopen, { erro: "Escolha o produto." });
+  if (!STOCK_KINDS.includes(kind)) back(reopen, { erro: "Escolha o tipo de movimento." });
+  if (!Number.isInteger(qty) || qty < 0 || (kind !== "ajuste" && qty === 0))
+    back(reopen, { erro: "Informe uma quantidade válida." });
+
+  const { data, error } = await supabase.rpc("stock_move", {
+    p_product: productId,
+    p_kind: kind,
+    p_qty: qty,
+    p_note: str(formData, "note").slice(0, 200) || undefined,
+  });
+  if (error)
+    back(reopen, {
+      erro: error.code === "23514" ? "Não há unidades suficientes para tirar do estoque." : "Não foi possível salvar.",
+    });
+  const label = kind === "entrada" ? "Entrada registrada" : kind === "perda" ? "Saída registrada" : "Estoque ajustado";
+  back(ret, { ok: `${label}. Agora tem ${data} em estoque.` });
+}
+
+// ---------------- Pedidos ----------------
+export async function createOrder(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const reopen = "/admin/pedidos?novo=1";
+  const name = str(formData, "customer_name");
+  if (!name) back(reopen, { erro: "Informe o nome do cliente." });
+
+  const items: { product_id: string; qty: number }[] = [];
+  for (const [k, v] of formData.entries()) {
+    if (!k.startsWith("qty_")) continue;
+    const qty = Number(v);
+    if (Number.isInteger(qty) && qty > 0) items.push({ product_id: k.slice(4), qty: Math.min(qty, 999) });
+  }
+  if (!items.length) back(reopen, { erro: "Escolha pelo menos um produto." });
+
+  // liga ao cadastro do cliente quando o nome bate exatamente
+  const { data: match } = await supabase
+    .from("profiles")
+    .select("id, phone")
+    .ilike("full_name", name.replace(/[%_\\]/g, "\\$&"))
+    .limit(2);
+  const client = match?.length === 1 ? match[0] : null;
+
+  const pickedUp = formData.get("picked_up") === "on";
+  const { error } = await supabase.rpc("create_order", {
+    p_customer_name: name,
+    p_items: items,
+    p_client: client?.id,
+    p_customer_phone: str(formData, "customer_phone") || client?.phone || undefined,
+    p_note: str(formData, "note") || undefined,
+    p_picked_up: pickedUp,
+  });
+  if (error) {
+    const msg =
+      error.code === "23514"
+        ? `Sem estoque suficiente${error.message.includes(":") ? ` de ${error.message.split(":").slice(1).join(":").trim()}` : ""}.`
+        : "Não foi possível registrar o pedido.";
+    back(reopen, { erro: msg });
+  }
+  back(pickedUp ? "/admin/pedidos?aba=retirados" : "/admin/pedidos", {
+    ok: pickedUp ? "Venda registrada e estoque atualizado." : "Pedido registrado. Os produtos ficaram reservados.",
+  });
+}
+
+export async function setOrderStatus(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const ret = safePath(str(formData, "return"), "/admin/pedidos");
+  const status = str(formData, "status") as Enums<"order_status">;
+  if (!["reservado", "retirado", "cancelado"].includes(status)) back(ret, { erro: "Situação inválida." });
+  const { error } = await supabase.rpc("set_order_status", { p_order: str(formData, "id"), p_status: status });
+  if (error) back(ret, { erro: "Não foi possível atualizar o pedido." });
+  back(ret, {
+    ok:
+      status === "retirado"
+        ? "Pedido marcado como retirado."
+        : status === "cancelado"
+          ? "Pedido cancelado. Os produtos voltaram para o estoque."
+          : "Pedido voltou para aguardando retirada.",
+  });
 }

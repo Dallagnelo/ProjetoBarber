@@ -2,14 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BagIcon, BellIcon, CalendarIcon, ChartIcon, QrIcon, SettingsIcon, StarIcon, UsersIcon } from "@/components/icons";
+import {
+  BagIcon,
+  BellIcon,
+  BoxIcon,
+  CalendarIcon,
+  ChartIcon,
+  QrIcon,
+  ReceiptIcon,
+  SettingsIcon,
+  StarIcon,
+  UsersIcon,
+} from "@/components/icons";
 
 const items = [
   { href: "/admin", label: "Agenda", Icon: CalendarIcon },
   { href: "/admin/clientes", label: "Clientes", Icon: UsersIcon },
   { href: "/admin/faturamento", label: "Faturamento", Icon: ChartIcon },
   { href: "/admin/avaliacoes", label: "Avaliações", Icon: StarIcon },
+  { href: "/admin/pedidos", label: "Pedidos", Icon: ReceiptIcon },
   { href: "/admin/produtos", label: "Produtos", Icon: BagIcon },
+  { href: "/admin/estoque", label: "Estoque", Icon: BoxIcon },
   { href: "/admin/notificacoes", label: "Notificações", Icon: BellIcon },
   { href: "/admin/divulgar", label: "Divulgar", Icon: QrIcon },
   { href: "/admin/cadastros", label: "Cadastros", Icon: SettingsIcon },

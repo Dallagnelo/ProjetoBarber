@@ -289,6 +289,101 @@ export type Database = {
           },
         ];
       };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          product_id: string | null;
+          product_name: string;
+          qty: number;
+          unit_price_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id?: string | null;
+          product_name: string;
+          qty: number;
+          unit_price_cents: number;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          product_id?: string | null;
+          product_name?: string;
+          qty?: number;
+          unit_price_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          cancelled_at: string | null;
+          client_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          customer_name: string;
+          customer_phone: string | null;
+          id: string;
+          note: string | null;
+          number: number;
+          picked_up_at: string | null;
+          status: Database["public"]["Enums"]["order_status"];
+          total_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name: string;
+          customer_phone?: string | null;
+          id?: string;
+          note?: string | null;
+          picked_up_at?: string | null;
+          status?: Database["public"]["Enums"]["order_status"];
+          total_cents?: number;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name?: string;
+          customer_phone?: string | null;
+          id?: string;
+          note?: string | null;
+          picked_up_at?: string | null;
+          status?: Database["public"]["Enums"]["order_status"];
+          total_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orders_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_categories: {
         Row: {
           created_at: string;
@@ -328,6 +423,8 @@ export type Database = {
           name: string;
           price_cents: number;
           sort_order: number;
+          stock_qty: number;
+          track_stock: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -343,6 +440,8 @@ export type Database = {
           name: string;
           price_cents: number;
           sort_order?: number;
+          stock_qty?: number;
+          track_stock?: boolean;
         };
         Update: {
           active?: boolean;
@@ -357,6 +456,8 @@ export type Database = {
           name?: string;
           price_cents?: number;
           sort_order?: number;
+          stock_qty?: number;
+          track_stock?: boolean;
         };
         Relationships: [
           {
@@ -574,6 +675,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_movements: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          order_id: string | null;
+          product_id: string;
+          qty: number;
+          balance: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          order_id?: string | null;
+          product_id: string;
+          qty: number;
+          balance: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          order_id?: string | null;
+          product_id?: string;
+          qty?: number;
+          balance?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_movements_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       time_off: {
         Row: {
           barber_id: string;
@@ -739,6 +892,17 @@ export type Database = {
       };
       enqueue_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       mark_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
+      create_order: {
+        Args: {
+          p_client?: string;
+          p_customer_name: string;
+          p_customer_phone?: string;
+          p_items: Json;
+          p_note?: string;
+          p_picked_up?: boolean;
+        };
+        Returns: string;
+      };
       my_booking_status: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -762,6 +926,14 @@ export type Database = {
         };
         Returns: number;
       };
+      set_order_status: {
+        Args: { p_order: string; p_status: Database["public"]["Enums"]["order_status"] };
+        Returns: undefined;
+      };
+      stock_move: {
+        Args: { p_kind: string; p_note?: string; p_product: string; p_qty: number };
+        Returns: number;
+      };
       submit_review: {
         Args: { p_appointment: string; p_comment: string; p_rating: number };
         Returns: undefined;
@@ -769,6 +941,7 @@ export type Database = {
     };
     Enums: {
       appointment_status: "scheduled" | "completed" | "cancelled" | "no_show";
+      order_status: "reservado" | "retirado" | "cancelado";
       user_role: "client" | "barber" | "admin";
     };
     CompositeTypes: {
@@ -889,6 +1062,7 @@ export const Constants = {
   public: {
     Enums: {
       appointment_status: ["scheduled", "completed", "cancelled", "no_show"],
+      order_status: ["reservado", "retirado", "cancelado"],
       user_role: ["client", "barber", "admin"],
     },
   },
