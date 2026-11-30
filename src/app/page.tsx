@@ -187,12 +187,19 @@ async function Content() {
         {!!d.barbers.length && (
           <section id="equipe" className="flex scroll-mt-6 flex-col gap-3">
             <Title title="ESCOLHA SEU BARBEIRO" />
-            <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:gap-6 lg:px-0">
+            {/* até 4: centralizados na linha; mais de 4: carrossel */}
+            <div
+              className={
+                d.barbers.length <= 4
+                  ? "flex justify-center gap-3 lg:gap-8"
+                  : "-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:justify-center lg:gap-8 lg:overflow-visible lg:px-0"
+              }
+            >
               {d.barbers.map((b) => (
                 <Link
                   key={b.id}
                   href={`/agendar?barbeiro=${b.id}`}
-                  className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+                  className="flex w-[76px] shrink-0 snap-start flex-col items-center gap-1.5 text-center"
                 >
                   <span className="rounded-full bg-gradient-to-tr from-brand to-[#ff9f00] p-[2.5px]">
                     <span className="block rounded-full bg-ink p-[2.5px]">
