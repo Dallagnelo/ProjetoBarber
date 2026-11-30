@@ -71,7 +71,7 @@ export function ServiceThumb({ src, size = 44, className = "" }: { src?: string 
   }
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-card-2 text-brass ${className}`}
       style={{ width: size, height: size }}
     >
       <ScissorsIcon size={Math.round(size * 0.45)} />
@@ -141,5 +141,36 @@ export function Alert({ kind, children }: { kind: "error" | "ok"; children: Reac
     >
       {children}
     </p>
+  );
+}
+
+/**
+ * Comanda: canhoto com o dia (picotado) e o corpo com o atendimento.
+ * `hero` deixa o canhoto amarelo (proximo horario).
+ */
+export function Ticket({
+  ymd,
+  top,
+  month,
+  hero = false,
+  className = "",
+  children,
+}: {
+  ymd: string;
+  top: string;
+  month: string;
+  hero?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`ticket ${hero ? "ticket-hero" : ""} ${className}`}>
+      <div className="ticket-stub">
+        <span className={`text-xs font-bold ${hero ? "text-ink/60" : "text-muted"}`}>{top}</span>
+        <span className="font-display mt-1 text-[50px] leading-[0.9]">{ymd.slice(8, 10)}</span>
+        <span className={`font-display text-xl leading-tight ${hero ? "" : "text-brass"}`}>{month}</span>
+      </div>
+      <div className="ticket-body">{children}</div>
+    </div>
   );
 }

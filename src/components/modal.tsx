@@ -46,7 +46,7 @@ export function Modal({
         <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-3 sm:px-6 sm:pt-6">
           <div className="flex min-w-0 flex-col gap-1">
             {typeof eyebrow === "string" ? (
-              <span className="eyebrow text-brand">{eyebrow}</span>
+              <span className="eyebrow text-brass">{eyebrow}</span>
             ) : (
               eyebrow && <div className="self-start">{eyebrow}</div>
             )}

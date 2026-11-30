@@ -48,7 +48,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/avaliacoes">, "s
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
       <header className="flex flex-col gap-0.5">
-        <span className="eyebrow text-brand">{total} AVALIAÇÕES</span>
+        <span className="eyebrow text-brass">{total} AVALIAÇÕES</span>
         <h1 className="font-display m-0 text-5xl leading-none">AVALIAÇÕES</h1>
       </header>
       {typeof params.ok === "string" && <Alert kind="ok">{params.ok}</Alert>}

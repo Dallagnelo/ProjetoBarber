@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
-import { Alert, StatusPill } from "@/components/ui";
-import { BottomNav, MobileShell, PageHeader } from "@/components/shell";
+import { Alert, StatusPill, Ticket } from "@/components/ui";
+import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { CalendarIcon, NextIcon, RepeatIcon } from "@/components/icons";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
-import { formatTime, nowMs, shortDate, weekdayShort, ymdInTz } from "@/lib/time";
+import { WEEKDAY_LONG, dayLabel, dayNumber, formatTime, monthShort, nowMs, weekday, ymdInTz } from "@/lib/time";
 import { cancelAppointment, removeWaitlist } from "./actions";
 import { ReviewForm } from "./review-form";
 import { PageSkeleton } from "@/components/skeleton";
@@ -83,66 +83,39 @@ async function Content({
 
   const cancelLimit = nowMs() + shop.min_cancel_hours * 3600000;
 
+  const todayYmd = ymdInTz(new Date(), tz);
+
   return (
-    <main className="flex flex-1 flex-col gap-[18px] px-5 pb-4 pt-7 lg:pt-4">
-      <PageHeader title="Meus horários" />
+    <main className="flex flex-1 flex-col gap-[18px] px-5 pb-6 pt-5 lg:pt-4">
+      <h1 className="sr-only">Meus horários</h1>
+      <div className="flex items-center gap-6 border-b border-line">
+        <div role="tablist" aria-label="Meus horários" className="flex flex-1 gap-6">
+          {(
+            [
+              ["proximos", "Próximos"],
+              ["historico", "Histórico"],
+            ] as const
+          ).map(([key, label]) => (
+            <Link
+              key={key}
+              role="tab"
+              aria-selected={tab === key}
+              href={`/meus-agendamentos${key === "historico" ? "?aba=historico" : ""}`}
+              className="tab"
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+        <NotificationBell className="mb-2 lg:hidden" />
+      </div>
 
       {ok && <Alert kind="ok">{ok}</Alert>}
       {erro && <Alert kind="error">{erro}</Alert>}
 
-      <div
-        role="tablist"
-        className="grid grid-cols-2 gap-1 rounded-[14px] bg-card p-1 lg:max-w-sm"
-      >
-        {(
-          [
-            ["proximos", "Próximos"],
-            ["historico", "Histórico"],
-          ] as const
-        ).map(([key, label]) => (
-          <Link
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            href={`/meus-agendamentos${key === "historico" ? "?aba=historico" : ""}`}
-            className={`flex h-10 items-center justify-center rounded-[10px] text-sm ${
-              tab === key
-                ? "bg-brand font-bold text-ink"
-                : "font-semibold text-muted"
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
-
-      {tab === "proximos" && !!waiting?.length && (
-        <section className="flex flex-col gap-2">
-          <span className="text-[13px] font-bold tracking-[1px] text-muted">LISTA DE ESPERA</span>
-          {waiting.map((w) => (
-            <div key={w.id} className="card flex items-center gap-3 px-4 py-3">
-              <span className="flex flex-1 flex-col">
-                <b className="text-[15px]">
-                  {weekdayShort(w.day)} {shortDate(w.day)}
-                </b>
-                <span className="text-[13px] text-muted">
-                  {w.barbers?.name ? `Com ${w.barbers.name}` : "Qualquer barbeiro"} · avisamos se vagar um horário
-                </span>
-              </span>
-              <form action={removeWaitlist}>
-                <input type="hidden" name="id" value={w.id} />
-                <SubmitButton className="text-[13px] font-semibold text-brand" pendingText="Saindo...">
-                  Sair
-                </SubmitButton>
-              </form>
-            </div>
-          ))}
-        </section>
-      )}
-
       {!list?.length && (
-        <div className="card flex flex-col items-center gap-3 rounded-[20px] px-6 py-9 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-tint text-brand">
+        <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card text-brass">
             <CalendarIcon size={28} />
           </span>
           <b className="text-[17px]">
@@ -159,63 +132,59 @@ async function Content({
         </div>
       )}
 
-      <div className="grid gap-[18px] empty:hidden lg:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-3 empty:hidden lg:grid-cols-2">
         {list?.map((a, i) => {
           const start = new Date(a.starts_at);
-          const canChange =
-            a.status === "scheduled" && start.getTime() > cancelLimit;
-          const highlight = tab === "proximos" && i === 0;
+          const ymd = ymdInTz(start, tz);
+          const canChange = a.status === "scheduled" && start.getTime() > cancelLimit;
+          const hero = tab === "proximos" && i === 0;
+          const sectionTitle =
+            tab === "proximos" && i === 0 ? "Seu próximo corte" : tab === "proximos" && i === 1 ? "Depois" : null;
           return (
-            <article
-              key={a.id}
-              className="card flex flex-col gap-3.5 rounded-[20px] p-[18px]"
-            >
-              <div className="flex flex-col gap-1.5">
-                <span
-                  className={`font-display whitespace-nowrap text-[32px] leading-none ${highlight ? "text-brand" : ""}`}
-                >
-                  {shortDate(ymdInTz(start, tz))} · {formatTime(start, tz)}
-                </span>
+            <article key={a.id} className="flex flex-col gap-3">
+              {sectionTitle && <h2 className={`section-title ${i === 1 ? "mt-5" : "mt-1"}`}>{sectionTitle}</h2>}
+              <Ticket ymd={ymd} top={dayLabel(ymd, todayYmd)} month={monthShort(ymd)} hero={hero}>
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[15px] font-semibold">
-                      {a.services_label ?? a.services?.name}
+                  <span className={`font-display text-[40px] leading-[0.9] ${hero ? "text-brand" : ""}`}>
+                    {formatTime(start, tz)}
+                  </span>
+                  {a.status === "scheduled" ? (
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-ok">
+                      <span className="h-[7px] w-[7px] rounded-full bg-ok" />
+                      Confirmado
                     </span>
-                    <span className="text-[13px] text-muted">
-                      com {a.barbers?.name} · {formatPrice(a.price_cents)}
-                    </span>
-                  </div>
-                  {(highlight || tab === "historico") && (
+                  ) : (
                     <StatusPill status={a.status} />
                   )}
                 </div>
-              </div>
-              {tab === "historico" && a.status === "completed" && (
-                a.reviews ? (
-                  <span className="text-[13px] text-brand">
-                    {"★".repeat(a.reviews.rating)}
-                    <span className="text-line-2">{"★".repeat(5 - a.reviews.rating)}</span>
-                    <span className="ml-2 text-muted">Sua avaliação</span>
-                  </span>
-                ) : (
-                  <ReviewForm appointmentId={a.id} autoFocus={avaliar === a.id} />
-                )
-              )}
-              {tab === "proximos" && (
-                <a
-                  href={`/meus-agendamentos/calendario/${a.id}`}
-                  className="flex items-center gap-2 text-[13px] font-semibold text-brand"
-                >
-                  <CalendarIcon size={16} />
-                  Salvar na agenda do celular
-                </a>
-              )}
+                <b className="mt-2 block truncate text-[17px]">{a.services_label ?? a.services?.name}</b>
+                <span className="mt-1 block text-[13px] text-muted">
+                  com <b className="font-semibold text-bone">{a.barbers?.name}</b>
+                </span>
+                <div className="mt-3 flex items-baseline justify-between border-t border-dotted border-brass-dim pt-2.5 text-[13px] text-muted">
+                  <span>{tab === "proximos" ? "Pagar na barbearia" : "Total"}</span>
+                  <span className="font-display text-[22px] text-bone">{formatPrice(a.price_cents)}</span>
+                </div>
+                {tab === "historico" &&
+                  a.status === "completed" &&
+                  (a.reviews ? (
+                    <span className="mt-2 block text-[13px] text-brand">
+                      {"★".repeat(a.reviews.rating)}
+                      <span className="text-line-2">{"★".repeat(5 - a.reviews.rating)}</span>
+                      <span className="ml-2 text-muted">Sua avaliação</span>
+                    </span>
+                  ) : (
+                    <div className="mt-3">
+                      <ReviewForm appointmentId={a.id} autoFocus={avaliar === a.id} />
+                    </div>
+                  ))}
+              </Ticket>
               {tab === "proximos" &&
                 (canChange ? (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2.5">
                     <Link
                       href={`/agendar?remarcar=${a.id}`}
-                      className={`flex-1 ${highlight ? "btn-primary-sm" : "btn-ghost"}`}
+                      className={`flex-1 ${hero ? "btn-primary-sm" : "btn-ghost"}`}
                     >
                       Remarcar
                     </Link>
@@ -232,25 +201,66 @@ async function Content({
                         Cancelar
                       </SubmitButton>
                     </form>
+                    <a
+                      href={`/meus-agendamentos/calendario/${a.id}`}
+                      aria-label="Salvar na agenda do celular"
+                      title="Salvar na agenda do celular"
+                      className="btn-ghost w-11 shrink-0 px-0 text-brand"
+                    >
+                      <CalendarIcon size={20} />
+                    </a>
                   </div>
                 ) : (
-                  <p className="text-[13px] text-muted">
-                    Faltam menos de {shop.min_cancel_hours}h. Para mudar, fale
-                    com a barbearia
-                    {shop.phone ? ` pelo ${shop.phone}` : ""}.
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-[13px] text-muted">
+                      Faltam menos de {shop.min_cancel_hours}h. Para mudar, fale com a barbearia
+                      {shop.phone ? ` pelo ${shop.phone}` : ""}.
+                    </p>
+                    <a
+                      href={`/meus-agendamentos/calendario/${a.id}`}
+                      aria-label="Salvar na agenda do celular"
+                      title="Salvar na agenda do celular"
+                      className="btn-ghost w-11 shrink-0 px-0 text-brand"
+                    >
+                      <CalendarIcon size={20} />
+                    </a>
+                  </div>
                 ))}
             </article>
           );
         })}
       </div>
 
+      {tab === "proximos" && !!waiting?.length && (
+        <section className="mt-3 flex flex-col">
+          <h2 className="section-title mb-2">Lista de espera</h2>
+          {waiting.map((w) => (
+            <div key={w.id} className="flex items-center gap-3 border-b border-line py-3.5">
+              <span className="flex flex-1 flex-col">
+                <b className="text-[15px]">
+                  {WEEKDAY_LONG[weekday(w.day)]}, {dayNumber(w.day)} {monthShort(w.day).toLowerCase()}
+                </b>
+                <span className="text-[13px] text-muted">
+                  {w.barbers?.name ? `Com ${w.barbers.name}` : "Qualquer barbeiro"} · avisamos se vagar um horário
+                </span>
+              </span>
+              <form action={removeWaitlist}>
+                <input type="hidden" name="id" value={w.id} />
+                <SubmitButton className="text-[13px] font-semibold text-brand" pendingText="Saindo...">
+                  Sair
+                </SubmitButton>
+              </form>
+            </div>
+          ))}
+        </section>
+      )}
+
       {last && (
         <Link
           href={`/agendar?servicos=${[last.service_id, ...(last.extra_service_ids ?? [])].join(",")}&barbeiro=${last.barber_id}`}
-          className="flex items-center gap-3.5 rounded-[20px] border border-dashed border-line-2 p-[18px]"
+          className="mt-3 flex items-center gap-3.5 border-y border-line py-3.5 lg:max-w-md"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-brand">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-card-2 text-brass">
             <RepeatIcon />
           </span>
           <span className="flex flex-1 flex-col gap-0.5">
@@ -259,7 +269,7 @@ async function Content({
               {last.services_label ?? last.services?.name} com {last.barbers?.name}
             </span>
           </span>
-          <span className="text-brand">
+          <span className="text-muted">
             <NextIcon />
           </span>
         </Link>

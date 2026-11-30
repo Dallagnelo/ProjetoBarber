@@ -40,7 +40,7 @@ export function AdminNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={`flex h-11 shrink-0 items-center gap-3 rounded-xl px-3.5 text-sm ${
-              active ? "bg-brand font-bold text-ink" : "font-medium text-[#C4C4C4] hover:bg-card"
+              active ? "bg-card-2 font-bold text-bone [&>svg]:text-brand" : "font-medium text-muted hover:bg-card hover:text-bone"
             }`}
           >
             <Icon size={20} />

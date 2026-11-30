@@ -128,17 +128,17 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       {err && !showNew && !selected && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <Kpi label="RECEITA PREVISTA" value={formatPrice(revenue)} hot />
-        <Kpi label="Agendamentos" value={String(active.length)} />
-        <Kpi label="Horários livres" value={String(freeSlots)} />
-        <Kpi label="Cancelamentos" value={String(cancels)} />
+      <div className="flex flex-wrap gap-x-9 gap-y-2 border-y border-line py-3.5 text-sm text-muted">
+        <Kpi value={String(active.length)} label={active.length === 1 ? "agendamento" : "agendamentos"} hot />
+        <Kpi value={formatPrice(revenue)} label="previsto no dia" />
+        <Kpi value={String(freeSlots)} label={freeSlots === 1 ? "horário livre" : "horários livres"} />
+        <Kpi value={String(cancels)} label={cancels === 1 ? "cancelamento ou falta" : "cancelamentos ou faltas"} />
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
         <section
           aria-label="Agenda por barbeiro"
-          className="max-h-[calc(100dvh-120px)] min-w-0 flex-[999_1_560px] overflow-auto rounded-[20px] border border-line bg-[#141414]"
+          className="max-h-[calc(100dvh-120px)] min-w-0 flex-[999_1_560px] overflow-auto rounded-[20px] border border-line bg-ink-2"
         >
           {barbers.length === 0 ? (
             <p className="p-6 text-muted">
@@ -243,7 +243,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               </div>
             </dl>
             {selected.notes && (
-              <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#C4C4C4]">“{selected.notes}”</div>
+              <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#CFC7B8]">“{selected.notes}”</div>
             )}
             <ReminderLink
               phone={selected.client_phone}
@@ -302,14 +302,10 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
 
 function Kpi({ label, value, hot = false }: { label: string; value: string; hot?: boolean }) {
   return (
-    <div
-      className={`flex flex-col gap-1 rounded-[18px] px-5 py-[18px] ${
-        hot ? "bg-brand text-ink" : "border border-line bg-card"
-      }`}
-    >
-      <span className={hot ? "eyebrow" : "text-xs text-muted"}>{label}</span>
-      <span className="font-display text-[40px] leading-none">{value}</span>
-    </div>
+    <span>
+      <b className={`mr-1.5 font-bold ${hot ? "text-brand" : "text-bone"}`}>{value}</b>
+      {label}
+    </span>
   );
 }
 

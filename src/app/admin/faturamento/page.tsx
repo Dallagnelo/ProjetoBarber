@@ -64,7 +64,7 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
-          <span className="eyebrow text-brand">{range.label}</span>
+          <span className="eyebrow text-brass">{range.label}</span>
           <h1 className="font-display m-0 text-5xl leading-none">FATURAMENTO</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
