@@ -191,7 +191,7 @@ async function Content() {
             <div
               className={
                 d.barbers.length <= 4
-                  ? "flex justify-center gap-3 lg:gap-8"
+                  ? "flex justify-center gap-2 lg:gap-8"
                   : "-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:justify-center lg:gap-8 lg:overflow-visible lg:px-0"
               }
             >
@@ -199,17 +199,20 @@ async function Content() {
                 <Link
                   key={b.id}
                   href={`/agendar?barbeiro=${b.id}`}
-                  className="flex w-[76px] shrink-0 snap-start flex-col items-center gap-1.5 text-center"
+                  className={`flex snap-start flex-col items-center gap-1.5 text-center lg:w-[112px] lg:max-w-none lg:flex-none ${
+                    d.barbers.length <= 4 ? "min-w-0 max-w-[90px] flex-1" : "w-[80px] shrink-0"
+                  }`}
                 >
-                  <span className="rounded-full bg-gradient-to-tr from-brand to-[#ff9f00] p-[2.5px]">
-                    <span className="block rounded-full bg-ink p-[2.5px]">
-                      <Avatar name={b.name} size={64} src={b.photo_url} />
+                  {/* a foto ocupa a largura toda do item (fica maior quando sobra espaço) */}
+                  <span className="aspect-square w-full rounded-full bg-gradient-to-tr from-brand to-[#ff9f00] p-[2.5px]">
+                    <span className="block h-full w-full rounded-full bg-ink p-[2.5px]">
+                      <Avatar name={b.name} size={80} src={b.photo_url} className="!h-full !w-full" />
                     </span>
                   </span>
-                  <span className="w-full truncate text-[13px] font-bold">{firstName(b.name)}</span>
+                  <span className="w-full truncate text-sm font-bold">{firstName(b.name)}</span>
                   {b.rating && (
-                    <span className="-mt-1 flex items-center gap-0.5 text-[11px] text-muted">
-                      <StarIcon size={11} className="fill-brand text-brand" />
+                    <span className="-mt-1 flex items-center gap-0.5 text-xs text-muted">
+                      <StarIcon size={12} className="fill-brand text-brand" />
                       {rating1(Number(b.rating.average))}
                     </span>
                   )}
