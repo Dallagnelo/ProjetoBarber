@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Modal } from "@/components/modal";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert, Avatar, StatusPill } from "@/components/ui";
+import { Alert, StatusPill } from "@/components/ui";
 import { getShop, requireStaff } from "@/lib/auth";
 import { formatPhone, formatPrice } from "@/lib/format";
 import { barberSlots } from "@/lib/slots";
@@ -17,8 +17,7 @@ import {
 } from "@/lib/time";
 import { createWalkIn, setAppointmentStatus } from "./actions";
 import { AgendaHeader, ReminderLink, reminderText, WeekView } from "./agenda-parts";
-
-const PX_PER_MIN = 44 / 30;
+import { clientLabel, DayGrid, DayList } from "./agenda-day";
 
 export default async function AgendaPage({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
@@ -103,8 +102,6 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
   const apptMins = active.map((a) => minutesInTz(new Date(a.starts_at), tz));
   const dayStart = Math.floor(Math.min(starts.length ? Math.min(...starts) : 9 * 60, ...apptMins, 24 * 60) / 60) * 60;
   const dayEnd = Math.ceil(Math.max(ends.length ? Math.max(...ends) : 19 * 60, ...apptMins.map((m) => m + 30)) / 60) * 60;
-  const gridHeight = (dayEnd - dayStart) * PX_PER_MIN;
-  const lines = Array.from({ length: (dayEnd - dayStart) / 30 + 1 }, (_, i) => dayStart + i * 30);
 
   const selected = list.find((a) => a.id === selId) ?? null;
   const selBarber = barbers.find((b) => b.id === selected?.barber_id);
@@ -138,7 +135,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       <div className="flex flex-wrap items-start gap-5">
         <section
           aria-label="Agenda por barbeiro"
-          className="min-w-0 flex-[999_1_560px] overflow-x-auto rounded-[20px] border border-line bg-[#141414]"
+          className="max-h-[calc(100dvh-120px)] min-w-0 flex-[999_1_560px] overflow-auto rounded-[20px] border border-line bg-[#141414]"
         >
           {barbers.length === 0 ? (
             <p className="p-6 text-muted">
@@ -150,119 +147,20 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               )}
             </p>
           ) : (
-            <div style={{ minWidth: 64 + barbers.length * 170 }}>
-              <div
-                className="grid h-14 border-b border-line"
-                style={{ gridTemplateColumns: `64px repeat(${barbers.length}, minmax(160px, 1fr))` }}
-              >
-                <span />
-                {barbers.map((b, i) => (
-                  <div key={b.id} className={`flex items-center gap-2.5 px-3.5 ${i ? "border-l border-line" : ""}`}>
-                    <Avatar name={b.name} size={30} active={i === 0} />
-                    <b className="truncate text-sm">{b.name}</b>
-                  </div>
-                ))}
-              </div>
-              <div
-                className="relative grid"
-                style={{
-                  gridTemplateColumns: `64px repeat(${barbers.length}, minmax(160px, 1fr))`,
-                  height: gridHeight,
-                }}
-              >
-                {lines.map((m) => (
-                  <div
-                    key={m}
-                    className="pointer-events-none absolute inset-x-0 border-t"
-                    style={{ top: (m - dayStart) * PX_PER_MIN, borderColor: m % 60 ? "#1E1E1E" : "#2A2A2A" }}
-                  >
-                    {m % 60 === 0 && m < dayEnd && (
-                      <span className="absolute left-3 top-1.5 text-xs font-semibold text-muted">
-                        {minutesToTime(m)}
-                      </span>
-                    )}
-                  </div>
-                ))}
-                <span />
-                {barbers.map((b, i) => {
-                  const mine = (hours ?? [])
-                    .filter((h) => h.barber_id === b.id && h.weekday === wd)
-                    .map((h) => [timeToMinutes(h.start_time), timeToMinutes(h.end_time)] as const)
-                    .sort((x, y) => x[0] - y[0]);
-                  // faixas fora do expediente (inclui almoco)
-                  const closed: [number, number][] = [];
-                  let cursor = dayStart;
-                  for (const [s, e] of mine) {
-                    if (s > cursor) closed.push([cursor, s]);
-                    cursor = Math.max(cursor, e);
-                  }
-                  if (cursor < dayEnd) closed.push([cursor, dayEnd]);
-                  const myOffs = (offs ?? []).filter((o) => o.barber_id === b.id);
-                  return (
-                    <div key={b.id} className={`relative ${i ? "border-l border-line" : ""}`}>
-                      {closed.map(([s, e]) => (
-                        <div
-                          key={s}
-                          className="absolute inset-x-0"
-                          style={{
-                            top: (s - dayStart) * PX_PER_MIN,
-                            height: (e - s) * PX_PER_MIN,
-                            background: "repeating-linear-gradient(135deg, #161616 0 8px, #131313 8px 16px)",
-                          }}
-                        />
-                      ))}
-                      {myOffs.map((o, k) => {
-                        const s = Math.max(dayStart, new Date(o.starts_at) <= new Date(from) ? dayStart : minutesInTz(new Date(o.starts_at), tz));
-                        const e = Math.min(dayEnd, new Date(o.ends_at) >= new Date(to) ? dayEnd : minutesInTz(new Date(o.ends_at), tz));
-                        if (e <= s) return null;
-                        return (
-                          <div
-                            key={k}
-                            className="absolute inset-x-2 flex items-center justify-center rounded-[10px] text-center text-xs font-semibold text-muted"
-                            style={{
-                              top: (s - dayStart) * PX_PER_MIN + 4,
-                              height: (e - s) * PX_PER_MIN - 8,
-                              background: "repeating-linear-gradient(135deg, #1A1A1A 0 8px, #161616 8px 16px)",
-                            }}
-                          >
-                            {o.reason || "Folga"} · {minutesToTime(s)} às {minutesToTime(e)}
-                          </div>
-                        );
-                      })}
-                      {list
-                        .filter((a) => a.barber_id === b.id && a.status !== "cancelled")
-                        .map((a) => {
-                          const s = minutesInTz(new Date(a.starts_at), tz);
-                          const e = s + (new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000;
-                          const isSel = a.id === selId;
-                          const done = a.status === "completed" || a.status === "no_show";
-                          return (
-                            <Link
-                              key={a.id}
-                              href={`${here}&sel=${a.id}`}
-                              scroll={false}
-                              className={`absolute inset-x-1.5 flex flex-col overflow-hidden rounded-[10px] px-2.5 py-1.5 text-left leading-tight ${
-                                isSel
-                                  ? "bg-brand text-ink shadow-[0_0_0_2px_#0E0E0E,0_0_0_4px_#FFC700]"
-                                  : done
-                                    ? "border border-line bg-[#1C1C1C] text-muted"
-                                    : "border border-line-2 border-l-4 border-l-brand bg-[#222]"
-                              }`}
-                              style={{ top: (s - dayStart) * PX_PER_MIN + 3, height: Math.max(24, (e - s) * PX_PER_MIN - 6) }}
-                            >
-                              <b className="truncate text-[13px]">{a.client_name}</b>
-                              <span className={`truncate text-xs ${isSel ? "" : "text-muted"}`}>
-                                {minutesToTime(s)} · {(a.services_label ?? a.services?.name)}
-                                {a.status === "no_show" ? " · faltou" : a.status === "completed" ? " · atendido" : ""}
-                              </span>
-                            </Link>
-                          );
-                        })}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <DayGrid
+              barbers={barbers}
+              hours={dayHours}
+              offs={offs ?? []}
+              appts={list}
+              tz={tz}
+              from={from}
+              to={to}
+              dayStart={dayStart}
+              dayEnd={dayEnd}
+              nowMin={ymd === today ? minutesInTz(new Date(), tz) : null}
+              selId={selId}
+              here={here}
+            />
           )}
         </section>
 
@@ -316,7 +214,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
         )}
         {!showNew && selected && (
           <Modal
-            title={selected.client_name.toUpperCase()}
+            title={clientLabel(selected).toUpperCase()}
             eyebrow={<StatusPill status={selected.status} />}
             closeHref={here}
             error={err}
@@ -385,47 +283,15 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
             </div>
           </Modal>
         )}
-          <aside className="card flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-[20px] p-5">
-            <span className="eyebrow text-brand">HORÁRIOS DO DIA</span>
-            {list.length === 0 && <p className="text-sm text-muted">Nenhum agendamento.</p>}
-            {list.length > 0 && ymd >= today && (
-              <p className="text-xs text-muted">Use &quot;Lembrar&quot; para mandar o lembrete pronto no WhatsApp do cliente.</p>
-            )}
-            {list.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 border-b border-line pb-3 last:border-0">
-              <Link
-                href={`${here}&sel=${a.id}`}
-                scroll={false}
-                className="flex min-w-0 flex-1 items-center justify-between gap-3"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <b className="truncate text-sm">
-                    {minutesToTime(minutesInTz(new Date(a.starts_at), tz))} · {a.client_name}
-                  </b>
-                  <span className="truncate text-xs text-muted">
-                    {(a.services_label ?? a.services?.name)} · {barbers.find((b) => b.id === a.barber_id)?.name}
-                  </span>
-                </span>
-                <StatusPill status={a.status} />
-              </Link>
-              {a.status === "scheduled" && ymd >= today && (
-                <ReminderLink
-                  compact
-                  phone={a.client_phone}
-                  text={reminderText({
-                    clientName: a.client_name,
-                    shopName: shop.name,
-                    ymd,
-                    time: minutesToTime(minutesInTz(new Date(a.starts_at), tz)),
-                    service: (a.services_label ?? a.services?.name) ?? "",
-                    barber: barbers.find((b) => b.id === a.barber_id)?.name ?? "",
-                    today,
-                  })}
-                />
-              )}
-              </div>
-            ))}
-          </aside>
+        <DayList
+          appts={list}
+          barbers={barbers}
+          tz={tz}
+          ymd={ymd}
+          today={today}
+          here={here}
+          shopName={shop.name}
+        />
       </div>
     </main>
   );

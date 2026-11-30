@@ -190,7 +190,8 @@ export function ReminderLink({ phone, text, compact = false }: { phone: string |
       href={href}
       target="_blank"
       rel="noreferrer"
-      className={compact ? "shrink-0 text-xs font-semibold text-brand" : "btn-ghost"}
+      className={compact
+        ? "shrink-0 rounded-lg border border-line-2 px-2.5 py-1 text-xs font-semibold text-brand transition-colors hover:border-brand" : "btn-ghost"}
     >
       {compact ? "Lembrar" : "Enviar lembrete no WhatsApp"}
     </a>
