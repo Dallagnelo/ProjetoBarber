@@ -38,12 +38,12 @@ export function normalizePhone(value: string) {
   return digits || null;
 }
 
-/** "11900000000" -> "(11) 9 0000-0000" */
+/** "47999990000" -> "(47) 99999-0000" */
 export function formatPhone(value: string | null | undefined) {
   if (!value) return "";
   let d = value.replace(/\D/g, "");
   if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return value;
 }

@@ -187,3 +187,10 @@ export const ReceiptIcon = (p: P) => (
     <path d="M9 8h6M9 12h6M9 16h3" />
   </Svg>
 );
+
+export const LockIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Svg>
+);

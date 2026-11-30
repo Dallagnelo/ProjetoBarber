@@ -39,7 +39,7 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
   const link = whatsappLink(shop.phone, msg);
 
   return (
-    <main className="flex flex-1 flex-col gap-5 px-5 pb-14 pt-6 lg:pb-6 lg:pt-4">
+    <main className="flex flex-1 flex-col gap-5 px-5 pb-0 pt-6 lg:pb-6 lg:pt-4">
       <Link
         href="/produtos"
         aria-label="Voltar para produtos"
@@ -77,7 +77,7 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
         </section>
       )}
 
-      <div className="mt-auto pt-1">
+      <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-9 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
         {p.in_stock && link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
             <BagIcon size={20} />

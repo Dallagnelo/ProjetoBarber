@@ -71,17 +71,16 @@ export function ProductCard({
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1.5 px-3.5 pt-3.5 lg:px-4 lg:pt-4">
-          <b className="text-[15px] leading-snug">{product.name}</b>
+        {/* nome e descricao com no maximo 2 linhas cada e altura fixa: os cards ficam alinhados, sem buraco */}
+        <div className="flex min-h-[94px] flex-col gap-1.5 px-3.5 pt-3.5 lg:px-4 lg:pt-4">
+          <b className="line-clamp-2 text-[15px] leading-snug">{product.name}</b>
           {product.description && (
-            <p className="line-clamp-2 text-[13px] text-muted">
-              {product.description}
-            </p>
+            <p className="line-clamp-2 text-[13px] leading-snug text-muted">{product.description}</p>
           )}
         </div>
       </Link>
       <div className="flex flex-col gap-1.5 px-3.5 pb-3.5 lg:px-4 lg:pb-4">
-        <div className="mt-auto flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-base font-bold text-brand">
             {formatPrice(product.price_cents)}
           </span>

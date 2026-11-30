@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import { Suspense } from "react";
 import { Alert, StatusPill } from "@/components/ui";
-import { BottomNav, MobileShell } from "@/components/shell";
+import { BottomNav, MobileShell, PageHeader } from "@/components/shell";
 import { CalendarIcon, NextIcon, RepeatIcon } from "@/components/icons";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
@@ -81,7 +81,7 @@ async function Content({
 
   return (
     <main className="flex flex-1 flex-col gap-[18px] px-5 pb-4 pt-7 lg:pt-4">
-      <h1 className="sr-only">Meus agendamentos</h1>
+      <PageHeader title="Meus horários" />
 
       {ok && <Alert kind="ok">{ok}</Alert>}
       {erro && <Alert kind="error">{erro}</Alert>}
@@ -137,13 +137,19 @@ async function Content({
       )}
 
       {!list?.length && (
-        <div className="card flex flex-col items-start gap-3 p-5">
-          <p className="text-muted">
+        <div className="card flex flex-col items-center gap-3 rounded-[20px] px-6 py-9 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-tint text-brand">
+            <CalendarIcon size={28} />
+          </span>
+          <b className="text-[17px]">
+            {tab === "proximos" ? "Nenhum horário marcado" : "Nenhum atendimento ainda"}
+          </b>
+          <p className="m-0 max-w-[260px] text-sm text-muted">
             {tab === "proximos"
-              ? "Você não tem horários marcados."
-              : "Nenhum atendimento por aqui ainda."}
+              ? "Escolha o serviço, o barbeiro e o horário em menos de um minuto."
+              : "Depois do seu primeiro corte, ele aparece aqui para você avaliar e repetir."}
           </p>
-          <Link href="/agendar" className="btn-primary-sm">
+          <Link href="/agendar" className="btn-primary-sm mt-1 px-6">
             Agendar horário
           </Link>
         </div>
@@ -160,23 +166,25 @@ async function Content({
               key={a.id}
               className="card flex flex-col gap-3.5 rounded-[20px] p-[18px]"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                  <span
-                    className={`font-display text-[34px] leading-none ${highlight ? "text-brand" : ""}`}
-                  >
-                    {shortDate(ymdInTz(start, tz))} · {formatTime(start, tz)}
-                  </span>
-                  <span className="text-[15px] font-semibold">
-                    {a.services_label ?? a.services?.name}
-                  </span>
-                  <span className="text-[13px] text-muted">
-                    com {a.barbers?.name} · {formatPrice(a.price_cents)}
-                  </span>
+              <div className="flex flex-col gap-1.5">
+                <span
+                  className={`font-display whitespace-nowrap text-[32px] leading-none ${highlight ? "text-brand" : ""}`}
+                >
+                  {shortDate(ymdInTz(start, tz))} · {formatTime(start, tz)}
+                </span>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold">
+                      {a.services_label ?? a.services?.name}
+                    </span>
+                    <span className="text-[13px] text-muted">
+                      com {a.barbers?.name} · {formatPrice(a.price_cents)}
+                    </span>
+                  </div>
+                  {(highlight || tab === "historico") && (
+                    <StatusPill status={a.status} />
+                  )}
                 </div>
-                {(highlight || tab === "historico") && (
-                  <StatusPill status={a.status} />
-                )}
               </div>
               {tab === "historico" && a.status === "completed" && (
                 a.reviews ? (
@@ -213,6 +221,9 @@ async function Content({
                         className="btn-ghost w-full"
                         pendingText="Cancelando..."
                         confirm="Cancelar este agendamento?"
+                        confirmLabel="Sim, cancelar"
+                        cancelLabel="Manter horário"
+                        danger
                       >
                         Cancelar
                       </SubmitButton>

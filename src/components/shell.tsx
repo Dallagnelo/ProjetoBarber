@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BagIcon, BellIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
+import { BackIcon, BagIcon, BellIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
 import { LogoMark } from "./ui";
 import { getSession } from "@/lib/auth";
 
@@ -13,7 +13,7 @@ const NAV = [
 type NavKey = (typeof NAV)[number]["key"];
 
 /** Navegacao inferior (celular): 4 abas e botao central flutuante para agendar */
-export function BottomNav({ active }: { active: NavKey }) {
+export function BottomNav({ active }: { active?: NavKey }) {
   const tab = ({ key, href, label, Icon }: (typeof NAV)[number]) => (
     <Link
       key={key}
@@ -159,5 +159,38 @@ async function Bell({ className }: { className: string }) {
         </span>
       )}
     </Link>
+  );
+}
+
+/**
+ * Topo das telas do cliente no celular: titulo pequeno, voltar (opcional) e o sininho.
+ * No computador o sininho ja fica na barra superior, entao aqui ele some.
+ */
+export function PageHeader({
+  title,
+  backHref,
+  bell = true,
+  children,
+}: {
+  title: React.ReactNode;
+  backHref?: string;
+  bell?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <header className="flex min-h-11 items-center gap-3">
+      {backHref && (
+        <Link
+          href={backHref}
+          aria-label="Voltar"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-card"
+        >
+          <BackIcon size={20} />
+        </Link>
+      )}
+      <h1 className="m-0 min-w-0 flex-1 truncate text-xl font-bold">{title}</h1>
+      {children}
+      {bell && <NotificationBell className="lg:hidden" />}
+    </header>
   );
 }
