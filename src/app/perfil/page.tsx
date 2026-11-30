@@ -24,7 +24,7 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
   const { profile } = await requireUser("/perfil");
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
-      <h1 className="font-display m-0 text-[44px] leading-[0.95]">MEU PERFIL</h1>
+      <h1 className="sr-only">Meu perfil</h1>
       {params.ok === "1" && <Alert kind="ok">Dados atualizados.</Alert>}
       {params.ok === "senha" && <Alert kind="ok">Senha alterada com sucesso.</Alert>}
       <div className="flex items-center gap-3.5">

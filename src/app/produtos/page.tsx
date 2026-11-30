@@ -38,7 +38,7 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <header className="flex flex-col gap-1.5">
         <span className="eyebrow text-brand">{shop.name.toUpperCase()}</span>
-        <h1 className="font-display m-0 text-[44px] leading-[0.95] lg:text-[56px]">PRODUTOS</h1>
+        <h1 className="sr-only">Produtos</h1>
         <p className="text-sm text-muted">
           Leve para casa o que usamos na cadeira. Peça pelo WhatsApp e retire na barbearia.
         </p>

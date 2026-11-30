@@ -41,7 +41,7 @@ async function Content() {
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <MarkRead unread={unread} />
-      <h1 className="font-display m-0 text-[44px] leading-[0.95]">NOTIFICAÇÕES</h1>
+      <h1 className="sr-only">Notificações</h1>
       <PushCard />
       {!list.length ? (
         <div className="card flex flex-col items-center gap-2 rounded-[20px] p-8 text-center">
