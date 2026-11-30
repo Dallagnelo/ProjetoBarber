@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BackIcon } from "./icons";
+import { BackIcon, ScissorsIcon } from "./icons";
 import { initials } from "@/lib/format";
 import type { Enums } from "@/lib/supabase/database.types";
 
@@ -22,12 +22,27 @@ export function Avatar({
   size = 52,
   active = false,
   className = "",
+  src,
 }: {
   name: string;
   size?: number;
   active?: boolean;
   className?: string;
+  /** foto (quando houver); sem foto mostra as iniciais */
+  src?: string | null;
 }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={`shrink-0 rounded-full bg-line object-cover ${active ? "ring-2 ring-brand" : ""} ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
     <span
       className={`font-display flex shrink-0 items-center justify-center rounded-full ${
@@ -36,6 +51,30 @@ export function Avatar({
       style={{ width: size, height: size, fontSize: Math.round(size * 0.46) }}
     >
       {initials(name)}
+    </span>
+  );
+}
+
+/** Foto do servico (quadrado arredondado); sem foto mostra a tesoura */
+export function ServiceThumb({ src, size = 44, className = "" }: { src?: string | null; size?: number; className?: string }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={`shrink-0 rounded-xl bg-line object-cover ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <ScissorsIcon size={Math.round(size * 0.45)} />
     </span>
   );
 }

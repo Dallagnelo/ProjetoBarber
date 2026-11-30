@@ -56,6 +56,51 @@ export async function createWalkIn(formData: FormData) {
   back(ret, { ok: "Agendamento criado." });
 }
 
+// ---------------- Fotos (servicos e barbeiros) ----------------
+const PHOTO_BUCKET = "photos";
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+type AdminClient = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
+
+/** caminho no bucket "photos" quando a URL e de um arquivo nosso (links externos devolvem null) */
+function ownPhotoPath(url: string | null | undefined) {
+  const marker = `/storage/v1/object/public/${PHOTO_BUCKET}/`;
+  const i = url?.indexOf(marker) ?? -1;
+  return url && i >= 0 ? url.slice(i + marker.length) : null;
+}
+
+/**
+ * Troca ou remove a foto de um servico/barbeiro a partir do formulario
+ * (campo "image" e checkbox "remove_image"). Devolve uma mensagem de erro ou null.
+ */
+async function applyPhoto(
+  supabase: AdminClient,
+  formData: FormData,
+  table: "services" | "barbers",
+  id: string,
+  current: string | null,
+): Promise<string | null> {
+  const file = formData.get("image");
+  if (file instanceof File && file.size > 0) {
+    const ext = PHOTO_TYPES[file.type];
+    if (!ext) return "Foto precisa ser JPG, PNG ou WEBP. O cadastro foi salvo sem trocar a foto.";
+    if (file.size > 4 * 1024 * 1024) return "Foto muito grande (máx. 4 MB). O cadastro foi salvo sem trocar a foto.";
+    const path = `${table}/${id}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from(PHOTO_BUCKET)
+      .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+    if (error) return "Não foi possível enviar a foto. O cadastro foi salvo sem ela.";
+    const url = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+    await supabase.from(table).update({ photo_url: url }).eq("id", id);
+  } else if (formData.get("remove_image") === "on" && current) {
+    await supabase.from(table).update({ photo_url: null }).eq("id", id);
+  } else {
+    return null;
+  }
+  const old = ownPhotoPath(current);
+  if (old) await supabase.storage.from(PHOTO_BUCKET).remove([old]);
+  return null;
+}
+
 // ---------------- Servicos ----------------
 
 export async function saveService(formData: FormData) {
@@ -75,10 +120,20 @@ export async function saveService(formData: FormData) {
     sort_order: Number(str(formData, "sort_order")) || 0,
     active: formData.get("active") === "on",
   };
-  const { error } = id
-    ? await supabase.from("services").update(row).eq("id", id)
-    : await supabase.from("services").insert(row);
-  if (error) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Não foi possível salvar o serviço." });
+  let current: string | null = null;
+  let serviceId = id;
+  if (id) {
+    const { data: cur } = await supabase.from("services").select("photo_url").eq("id", id).maybeSingle();
+    current = cur?.photo_url ?? null;
+    const { error } = await supabase.from("services").update(row).eq("id", id);
+    if (error) back(`${ret}&editar=${id}`, { erro: "Não foi possível salvar o serviço." });
+  } else {
+    const { data, error } = await supabase.from("services").insert(row).select("id").single();
+    if (error || !data) back(`${ret}&novo=1`, { erro: "Não foi possível salvar o serviço." });
+    serviceId = data.id;
+  }
+  const photoErr = await applyPhoto(supabase, formData, "services", serviceId, current);
+  if (photoErr) back(`${ret}&editar=${serviceId}`, { erro: photoErr });
   back(ret, { ok: "Serviço salvo." });
 }
 
@@ -96,7 +151,10 @@ export async function saveBarber(formData: FormData) {
     active: formData.get("active") === "on",
     profile_id: profileId,
   };
+  let current: string | null = null;
   if (id) {
+    const { data: cur } = await supabase.from("barbers").select("photo_url").eq("id", id).maybeSingle();
+    current = cur?.photo_url ?? null;
     const { error } = await supabase.from("barbers").update(row).eq("id", id);
     if (error) back(`${ret}${id ? `&editar=${id}` : "&novo=1"}`, { erro: "Não foi possível salvar. Essa conta já pode estar ligada a outro barbeiro." });
   } else {
@@ -114,6 +172,8 @@ export async function saveBarber(formData: FormData) {
   if (serviceIds.length) {
     await supabase.from("barber_services").insert(serviceIds.map((service_id) => ({ barber_id: id, service_id })));
   }
+  const photoErr = await applyPhoto(supabase, formData, "barbers", id, current);
+  if (photoErr) back(`${ret}&editar=${id}`, { erro: photoErr });
   back(ret, { ok: "Barbeiro salvo." });
 }
 

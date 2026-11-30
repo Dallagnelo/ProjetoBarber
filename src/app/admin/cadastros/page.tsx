@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert, Avatar } from "@/components/ui";
+import { Alert, Avatar, ServiceThumb } from "@/components/ui";
+import { ImageInput } from "../produtos/image-input";
 import { Modal } from "@/components/modal";
 import { PlusIcon } from "@/components/icons";
 import { getShop, requireAdmin } from "@/lib/auth";
@@ -122,8 +123,13 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                   return (
                     <tr key={s.id} className="border-t border-line">
                       <td className="px-5 py-3.5">
-                        <b>{s.name}</b>
-                        {s.description && <div className="text-xs text-muted">{s.description}</div>}
+                        <div className="flex items-center gap-3">
+                          <ServiceThumb src={s.photo_url} size={40} />
+                          <div className="min-w-0">
+                            <b>{s.name}</b>
+                            {s.description && <div className="text-xs text-muted">{s.description}</div>}
+                          </div>
+                        </div>
                       </td>
                       <td className="px-3 py-3.5">{formatDuration(s.duration_minutes)}</td>
                       <td className="px-3 py-3.5 font-semibold">{formatPrice(s.price_cents)}</td>
@@ -161,7 +167,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               const account = people?.find((p) => p.id === b.profile_id);
               return (
                 <div key={b.id} className="card flex items-center gap-3.5 p-4">
-                  <Avatar name={b.name} active={b.active} />
+                  <Avatar name={b.name} active={b.active} src={b.photo_url} />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <b>
                       {b.name}
@@ -215,7 +221,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
               const fullDay = formatTime(s, tz) === "00:00" && formatTime(e, tz) === "00:00";
               return (
                 <div key={o.id} className="flex items-center gap-3 border-t border-line pt-3 first:border-0 first:pt-0">
-                  <Avatar name={b?.name ?? "?"} size={40} />
+                  <Avatar name={b?.name ?? "?"} size={40} src={b?.photo_url} />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <b className="text-sm">{b?.name}</b>
                     <span className="text-[13px] text-muted">
@@ -364,6 +370,20 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
   );
 }
 
+function PhotoField({ current }: { current: string | null }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <ImageInput current={current} />
+      {current && (
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" name="remove_image" className="h-4 w-4 accent-[#FFC700]" />
+          Remover foto atual
+        </label>
+      )}
+    </div>
+  );
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
@@ -404,12 +424,14 @@ function ServiceForm({
     price_cents: number;
     sort_order: number;
     active: boolean;
+    photo_url: string | null;
   } | null;
 }) {
   return (
     <Panel title={service ? "EDITAR SERVIÇO" : "NOVO SERVIÇO"} closeHref="/admin/cadastros?aba=servicos" error={error}>
       <form action={saveService} className="flex flex-col gap-3">
         {service && <input type="hidden" name="id" value={service.id} />}
+        <PhotoField current={service?.photo_url ?? null} />
         <Field label="Nome">
           <input name="name" defaultValue={service?.name} required className="field" />
         </Field>
@@ -461,7 +483,14 @@ function BarberForm({
   error,
 }: {
   error?: string;
-  barber: { id: string; name: string; bio: string | null; active: boolean; profile_id: string | null } | null;
+  barber: {
+    id: string;
+    name: string;
+    bio: string | null;
+    active: boolean;
+    profile_id: string | null;
+    photo_url: string | null;
+  } | null;
   services: { id: string; name: string }[];
   selected: string[];
   people: { id: string; full_name: string; role: string }[];
@@ -470,6 +499,7 @@ function BarberForm({
     <Panel title={barber ? "EDITAR BARBEIRO" : "NOVO BARBEIRO"} closeHref="/admin/cadastros?aba=barbeiros" error={error}>
       <form action={saveBarber} className="flex flex-col gap-3">
         {barber && <input type="hidden" name="id" value={barber.id} />}
+        <PhotoField current={barber?.photo_url ?? null} />
         <Field label="Nome">
           <input name="name" defaultValue={barber?.name} required className="field" />
         </Field>
@@ -521,7 +551,7 @@ function HoursList({
   editId,
   error,
 }: {
-  barbers: { id: string; name: string; active: boolean }[];
+  barbers: { id: string; name: string; active: boolean; photo_url: string | null }[];
   hours: { barber_id: string; weekday: number; start_time: string; end_time: string }[];
   editId: string | null;
   error?: string;
@@ -537,7 +567,7 @@ function HoursList({
         return (
           <section key={b.id} className="card flex flex-col gap-3 rounded-[20px] p-5">
             <div className="flex items-center gap-3">
-              <Avatar name={b.name} size={40} active={b.active} />
+              <Avatar name={b.name} size={40} active={b.active} src={b.photo_url} />
               <b className="flex-1 text-[15px]">{b.name}</b>
               <Link
                 href={`/admin/cadastros?aba=horarios&editar=${b.id}`}

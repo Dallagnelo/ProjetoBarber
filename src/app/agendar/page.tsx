@@ -35,11 +35,11 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
   ] = await Promise.all([
     supabase
       .from("services")
-      .select("id, name, description, duration_minutes, price_cents")
+      .select("id, name, description, duration_minutes, price_cents, photo_url")
       .eq("active", true)
       .order("sort_order")
       .order("name"),
-    supabase.from("barbers").select("id, name, bio").eq("active", true).order("name"),
+    supabase.from("barbers").select("id, name, bio, photo_url").eq("active", true).order("name"),
     supabase.from("barber_services").select("barber_id, service_id"),
     supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
     supabase.rpc("barber_ratings"),
