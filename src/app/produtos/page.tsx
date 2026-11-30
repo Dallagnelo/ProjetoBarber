@@ -79,7 +79,7 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
       )}
 
       {list.length ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
           {list.map((p) => (
             <ProductCard key={p.id} product={p} shopPhone={shop.phone} />
           ))}

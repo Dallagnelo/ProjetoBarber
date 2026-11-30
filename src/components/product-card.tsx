@@ -23,6 +23,13 @@ export function ProductCard({
   const img = productImageUrl(product.image_path);
   const msg = `Olá! Tenho interesse no produto ${product.name} (${formatPrice(product.price_cents)}). Está disponível?`;
   const link = shopPhone ? whatsappLink(shopPhone, msg) : null;
+  const initials = product.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
     <article className="card flex flex-col overflow-hidden rounded-[20px] transition-colors hover:border-line-2">
       <Link
