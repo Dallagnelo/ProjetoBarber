@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { BackIcon, ScissorsIcon } from "./icons";
+import { BackIcon } from "./icons";
 import { initials } from "@/lib/format";
 import type { Enums } from "@/lib/supabase/database.types";
 
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-xl bg-brand text-ink"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/logo-mark.png"
+      alt="Baltazar Barber Studio"
+      width={size}
+      height={size}
+      className="shrink-0 rounded-xl border border-line bg-black object-cover"
       style={{ width: size, height: size }}
-    >
-      <ScissorsIcon size={Math.round(size * 0.55)} />
-    </span>
+    />
   );
 }
 

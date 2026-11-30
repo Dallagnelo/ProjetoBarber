@@ -38,7 +38,7 @@ async function LoginForm({ searchParams }: Pick<PageProps<"/login">, "searchPara
         </Link>
         <span className="flex items-center gap-3 lg:hidden">
           <LogoMark size={36} />
-          <span className="font-display text-2xl tracking-[1px]">APPBARBER</span>
+          <span className="font-display text-2xl tracking-[1px]">BALTAZAR</span>
         </span>
       </div>
 

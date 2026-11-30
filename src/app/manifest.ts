@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AppBarber",
-    short_name: "AppBarber",
-    description: "Agende seu horário na barbearia",
+    name: "Baltazar Barber Studio",
+    short_name: "Baltazar",
+    description: "Agende seu horário na Baltazar Barber Studio",
     start_url: "/",
     display: "standalone",
     background_color: "#0E0E0E",
