@@ -38,7 +38,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       supabase.from("barbers").select("id, name, profile_id").eq("active", true).order("name"),
       supabase
         .from("appointments")
-        .select("id, starts_at, status, client_name, price_cents, barber_id, services(name)")
+        .select("id, starts_at, status, client_name, price_cents, barber_id, services_label, services(name)")
         .gte("starts_at", zonedToUtc(weekStart, 0, tz).toISOString())
         .lt("starts_at", zonedToUtc(addDays(weekStart, 7), 0, tz).toISOString())
         .order("starts_at"),
@@ -61,7 +61,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
       supabase
         .from("appointments")
-        .select("id, starts_at, ends_at, status, client_name, client_phone, client_id, notes, price_cents, barber_id, services(name)")
+        .select("id, starts_at, ends_at, status, client_name, client_phone, client_id, notes, price_cents, barber_id, services_label, services(name)")
         .gte("starts_at", from)
         .lt("starts_at", to)
         .order("starts_at"),
@@ -252,7 +252,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                             >
                               <b className="truncate text-[13px]">{a.client_name}</b>
                               <span className={`truncate text-xs ${isSel ? "" : "text-muted"}`}>
-                                {minutesToTime(s)} · {a.services?.name}
+                                {minutesToTime(s)} · {(a.services_label ?? a.services?.name)}
                                 {a.status === "no_show" ? " · faltou" : a.status === "completed" ? " · atendido" : ""}
                               </span>
                             </Link>
@@ -284,6 +284,16 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                     </option>
                   ))}
                 </select>
+              </Field>
+              <Field label="Mais serviços (opcional)">
+                <div className="flex flex-wrap gap-2">
+                  {(services ?? []).map((s) => (
+                    <label key={s.id} className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[13px]">
+                      <input type="checkbox" name="extra_service_ids" value={s.id} className="accent-[#ffc700]" />
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
               </Field>
               <Field label="Barbeiro">
                 <select name="barber_id" required className="field">
@@ -318,7 +328,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
               </span>
             </div>
             <dl className="m-0 flex flex-col">
-              <DRow label="Serviço" value={selected.services?.name ?? ""} />
+              <DRow label="Serviço" value={(selected.services_label ?? selected.services?.name) ?? ""} />
               <DRow
                 label="Horário"
                 value={`${minutesToTime(minutesInTz(new Date(selected.starts_at), tz))} às ${minutesToTime(
@@ -341,7 +351,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                 shopName: shop.name,
                 ymd,
                 time: minutesToTime(minutesInTz(new Date(selected.starts_at), tz)),
-                service: selected.services?.name ?? "",
+                service: (selected.services_label ?? selected.services?.name) ?? "",
                 barber: selBarber?.name ?? "",
                 today,
               })}
@@ -393,7 +403,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                     {minutesToTime(minutesInTz(new Date(a.starts_at), tz))} · {a.client_name}
                   </b>
                   <span className="truncate text-xs text-muted">
-                    {a.services?.name} · {barbers.find((b) => b.id === a.barber_id)?.name}
+                    {(a.services_label ?? a.services?.name)} · {barbers.find((b) => b.id === a.barber_id)?.name}
                   </span>
                 </span>
                 <StatusPill status={a.status} />
@@ -407,7 +417,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                     shopName: shop.name,
                     ymd,
                     time: minutesToTime(minutesInTz(new Date(a.starts_at), tz)),
-                    service: a.services?.name ?? "",
+                    service: (a.services_label ?? a.services?.name) ?? "",
                     barber: barbers.find((b) => b.id === a.barber_id)?.name ?? "",
                     today,
                   })}

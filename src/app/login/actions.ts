@@ -100,3 +100,16 @@ export async function updatePassword(formData: FormData) {
   }
   redirect("/perfil?ok=senha");
 }
+
+export async function signInWithGoogle(formData: FormData) {
+  const next = safeNext(formData.get("next"));
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await origin()}/auth/confirm?next=${encodeURIComponent(next)}` },
+  });
+  if (error || !data.url) {
+    redirect(`/login?erro=${encodeURIComponent("Não foi possível entrar com o Google.")}&next=${encodeURIComponent(next)}`);
+  }
+  redirect(data.url);
+}

@@ -14,3 +14,19 @@ export async function cancelAppointment(formData: FormData) {
   }
   redirect("/meus-agendamentos?ok=cancelado");
 }
+
+export async function submitReview(appointmentId: string, rating: number, comment: string): Promise<{ error: string | null }> {
+  const { supabase } = await requireUser("/meus-agendamentos");
+  const { error } = await supabase.rpc("submit_review", {
+    p_appointment: appointmentId,
+    p_rating: Math.round(rating),
+    p_comment: comment.slice(0, 500),
+  });
+  return { error: error ? "Não foi possível enviar a avaliação." : null };
+}
+
+export async function removeWaitlist(formData: FormData) {
+  const { supabase } = await requireUser("/meus-agendamentos");
+  await supabase.from("waitlist").delete().eq("id", String(formData.get("id") ?? ""));
+  redirect("/meus-agendamentos");
+}

@@ -38,7 +38,7 @@ export async function loadAppointments(
 ) {
   const { data } = await supabase
     .from("appointments")
-    .select("id, starts_at, status, price_cents, client_name, client_phone, barber_id, service_id, services(name), barbers(name)")
+    .select("id, starts_at, status, price_cents, client_name, client_phone, barber_id, service_id, services_label, services(name), barbers(name)")
     .gte("starts_at", zonedToUtc(start, 0, tz).toISOString())
     .lt("starts_at", zonedToUtc(end, 0, tz).toISOString())
     .order("starts_at")

@@ -23,7 +23,7 @@ const log = (...a) => console.log(...a);
   log('admin signed up', sql("select role from profiles where full_name='Vitor Dallagnelo'"));
   sql("update profiles set role='admin' where full_name='Vitor Dallagnelo'");
 
-  await a.goto(B + '/admin/cadastros?aba=barbearia');
+  await a.goto(B + '/admin/cadastros?aba=barbearia&editar=1');
   await a.fill('input[name=name]', 'Barbearia do Vitor');
   await a.fill('input[name=phone]', '(11) 3333-4444');
   await a.fill('input[name=address]', 'Rua das Tesouras, 123');
@@ -46,6 +46,7 @@ const log = (...a) => console.log(...a);
   }
   await shot(a, '11-cadastros-barbeiros');
   await a.goto(B + '/admin/cadastros?aba=horarios');
+  await a.locator('a:has-text("Editar")').first().click();
   await a.check('input[name=all]');
   await a.click('text=Salvar horários'); await a.waitForURL(/ok=/);
   log('hours rows', sql('select count(*) from working_hours'));
@@ -63,7 +64,8 @@ const log = (...a) => console.log(...a);
   await c.click('button[type=submit]');
   await c.waitForURL(/\/agendar/);
   await shot(c, '20-passo1');
-  await c.click('button:has-text("Corte + Barba")');
+  await c.click('button:has(b:text-is("Corte + Barba"))');
+  await c.click('button:has-text("Continuar")');
   await shot(c, '21-passo2');
   await c.click('button:has-text("Qualquer barbeiro")');
   await c.waitForSelector('button:has-text(":")');
@@ -93,7 +95,8 @@ const log = (...a) => console.log(...a);
 
   // book a second one then cancel it
   await c.goto(B + '/agendar');
-  await c.click('button:has-text("Barba")');
+  await c.click('button:has(b:text-is("Barba"))');
+  await c.click('button:has-text("Continuar")');
   await c.click('button:has-text("Marcos Lima")');
   await c.waitForTimeout(1200);
   for (let i = 1; i < n; i++) { const d = c.locator('button[aria-pressed]:has(span.font-display)').nth(i); if (await d.isEnabled()) { await d.click(); break; } }
@@ -130,7 +133,7 @@ const log = (...a) => console.log(...a);
   const csv = await a.request.get(B + '/admin/faturamento/csv?periodo=ano');
   log('csv', csv.status(), (await csv.text()).split('\n').length, 'lines');
   await a.goto(B + '/admin/clientes'); await shot(a, '34-clientes');
-  await a.goto(B + '/admin/cadastros?aba=folgas');
+  await a.goto(B + '/admin/cadastros?aba=folgas&novo=1');
   await a.fill('input[name=from]', d); await a.selectOption('select[name=barber_id]', { label: 'Marcos Lima' });
   await a.fill('input[name=reason]', 'Consulta');
   await a.click('text=Salvar folga'); await a.waitForURL(/ok=|erro=/); log('folga ->', decodeURIComponent(a.url().split('ok=')[1] || a.url()));

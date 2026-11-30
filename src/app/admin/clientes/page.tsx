@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { shortDate, ymdInTz } from "@/lib/time";
-import { setRole } from "../actions";
+import { resetNoShows, setRole } from "../actions";
 
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
   const params = await searchParams;
@@ -11,7 +11,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
   const [{ supabase, userId }, shop] = await Promise.all([requireAdmin(), getShop()]);
 
   const [{ data: people }, { data: appts }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone, role, created_at").order("full_name"),
+    supabase.from("profiles").select("id, full_name, phone, role, created_at, no_show_reset_at").order("full_name"),
     supabase
       .from("appointments")
       .select("client_id, status, price_cents, starts_at")
@@ -20,10 +20,16 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
       .limit(5000),
   ]);
 
-  const stats = new Map<string, { visits: number; spent: number; last: string | null; next: string | null }>();
+  const resetAt = new Map((people ?? []).map((p) => [p.id, p.no_show_reset_at]));
+  const stats = new Map<
+    string,
+    { visits: number; spent: number; last: string | null; next: string | null; noShows: number }
+  >();
   const now = new Date().toISOString();
   for (const a of appts ?? []) {
-    const s = stats.get(a.client_id!) ?? { visits: 0, spent: 0, last: null, next: null };
+    const s = stats.get(a.client_id!) ?? { visits: 0, spent: 0, last: null, next: null, noShows: 0 };
+    const reset = resetAt.get(a.client_id!);
+    if (a.status === "no_show" && (!reset || a.starts_at > reset)) s.noShows += 1;
     if (a.status === "completed") {
       s.visits += 1;
       s.spent += a.price_cents;
@@ -54,7 +60,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
       {typeof params.ok === "string" && <Alert kind="ok">{params.ok}</Alert>}
 
       <section className="card overflow-x-auto rounded-[20px]">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
+        <table className="w-full min-w-[820px] border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs text-muted">
               <th className="px-5 py-3 font-semibold">Cliente</th>
@@ -62,13 +68,14 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
               <th className="px-3 py-3 font-semibold">Total gasto</th>
               <th className="px-3 py-3 font-semibold">Último</th>
               <th className="px-3 py-3 font-semibold">Próximo</th>
+              <th className="px-3 py-3 font-semibold">Faltas</th>
               <th className="px-5 py-3 font-semibold">Acesso</th>
             </tr>
           </thead>
           <tbody>
             {list.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-4 text-muted">
+                <td colSpan={7} className="px-5 py-4 text-muted">
                   Nenhum cliente encontrado.
                 </td>
               </tr>
@@ -93,6 +100,26 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                   </td>
                   <td className="px-3 py-3 text-muted">
                     {s?.next ? shortDate(ymdInTz(new Date(s.next), shop.timezone)) : "—"}
+                  </td>
+                  <td className="px-3 py-3">
+                    {s?.noShows ? (
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`font-semibold ${shop.max_no_shows && s.noShows >= shop.max_no_shows ? "text-red-400" : ""}`}
+                        >
+                          {s.noShows}
+                          {shop.max_no_shows && s.noShows >= shop.max_no_shows ? " · pausado" : ""}
+                        </span>
+                        <form action={resetNoShows}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <SubmitButton className="text-xs font-semibold text-brand" pendingText="...">
+                            Zerar faltas
+                          </SubmitButton>
+                        </form>
+                      </div>
+                    ) : (
+                      <span className="text-muted">0</span>
+                    )}
                   </td>
                   <td className="px-5 py-3">
                     <form action={setRole} className="flex items-center gap-2">
@@ -123,7 +150,8 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
       </section>
       <p className="text-xs text-muted">
         Barbeiros veem só a própria agenda. Admins veem tudo. Para mostrar alguém como barbeiro na hora de agendar,
-        cadastre-o em Cadastros &gt; Barbeiros.
+        cadastre-o em Cadastros &gt; Barbeiros. Quem falta muito tem o agendamento online pausado (regra em Cadastros &gt;
+        Barbearia); use &quot;Zerar faltas&quot; para liberar.
       </p>
     </main>
   );

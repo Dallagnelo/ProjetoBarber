@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BottomNav, MobileShell } from "@/components/shell";
-import { BellIcon, CalendarIcon, BagIcon } from "@/components/icons";
+import { BellIcon, CalendarIcon, BagIcon, StarIcon } from "@/components/icons";
 import { PushCard } from "@/components/push";
 import { getShop, requireUser } from "@/lib/auth";
 import { formatTime, nowMs, shortDate, ymdInTz } from "@/lib/time";
@@ -54,7 +54,8 @@ async function Content() {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {list.map((n) => {
-            const Icon = n.kind === "announcement" ? (n.url === "/produtos" ? BagIcon : BellIcon) : CalendarIcon;
+            const Icon =
+              n.kind === "announcement" ? (n.url === "/produtos" ? BagIcon : BellIcon) : n.kind === "review" ? StarIcon : CalendarIcon;
             const inner = (
               <>
                 <span

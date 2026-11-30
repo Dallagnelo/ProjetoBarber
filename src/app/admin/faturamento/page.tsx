@@ -50,8 +50,8 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
 
   const byService = Object.values(
     done.reduce<Record<string, { name: string; qty: number; total: number }>>((acc, a) => {
-      const k = a.service_id;
-      acc[k] ??= { name: a.services?.name ?? "—", qty: 0, total: 0 };
+      const k = a.services_label ?? a.service_id;
+      acc[k] ??= { name: (a.services_label ?? a.services?.name) ?? "—", qty: 0, total: 0 };
       acc[k].qty += 1;
       acc[k].total += a.price_cents;
       return acc;

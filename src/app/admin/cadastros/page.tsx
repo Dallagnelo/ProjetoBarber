@@ -292,6 +292,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 ["Intervalo entre horários", `${shop.slot_interval_minutes} min`],
                 ["Cancelar até", `${shop.min_cancel_hours}h antes`],
                 ["Agenda aberta", `${shop.max_days_ahead} dias`],
+                ["Pausar agendamento online após", shop.max_no_shows ? `${shop.max_no_shows} faltas` : "Desligado"],
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3 border-t border-line py-3">
@@ -340,6 +341,16 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                   min={1}
                   max={365}
                   defaultValue={shop.max_days_ahead}
+                  className="field"
+                />
+              </Field>
+              <Field label="Pausar online após X faltas (0 = nunca)">
+                <input
+                  name="max_no_shows"
+                  type="number"
+                  min={0}
+                  max={20}
+                  defaultValue={shop.max_no_shows}
                   className="field"
                 />
               </Field>
