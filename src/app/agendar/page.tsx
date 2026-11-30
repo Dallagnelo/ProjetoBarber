@@ -4,11 +4,15 @@ import { getShop, requireUser } from "@/lib/auth";
 import { whatsappLink } from "@/lib/format";
 import { addDays, ymdInTz } from "@/lib/time";
 import { BookingWizard } from "./wizard";
+import { PageSkeleton } from "@/components/skeleton";
+
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
 
 export default function AgendarPage({ searchParams }: PageProps<"/agendar">) {
   return (
     <MobileShell size="medium">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <AgendarContent searchParams={searchParams} />
       </Suspense>
     </MobileShell>

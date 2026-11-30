@@ -8,11 +8,15 @@ import { formatPrice, whatsappLink } from "@/lib/format";
 import { productImageUrl } from "@/lib/products";
 import { FEW_LEFT } from "@/lib/stock";
 import { Gallery } from "./gallery";
+import { PageSkeleton } from "@/components/skeleton";
+
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
 
 export default function ProdutoPage({ params }: PageProps<"/produtos/[id]">) {
   return (
     <MobileShell active="produtos" size="medium">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Content params={params} />
       </Suspense>
       <BottomNav active="produtos" />

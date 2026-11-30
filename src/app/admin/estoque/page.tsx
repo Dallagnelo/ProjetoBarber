@@ -24,6 +24,9 @@ const MOVE_TYPES = [
   ["perda", "Saída", "Quebrou, venceu ou usou na barbearia"],
 ] as const;
 
+// dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
+export const unstable_dynamicStaleTime = 0;
+
 export default async function EstoquePage({ searchParams }: PageProps<"/admin/estoque">) {
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);

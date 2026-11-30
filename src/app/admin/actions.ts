@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { clearSavedScreens } from "@/lib/fresh";
 import { getShop, requireAdmin, requireStaff } from "@/lib/auth";
 import { formatPrice as formatPriceBRL, parsePriceToCents } from "@/lib/format";
 import { isYmd, timeToMinutes, zonedToUtc } from "@/lib/time";
@@ -10,6 +11,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 function back(path: string, params: Record<string, string>): never {
   const qs = new URLSearchParams(params).toString();
+  clearSavedScreens();
   redirect(`${path}${path.includes("?") ? "&" : "?"}${qs}`);
 }
 

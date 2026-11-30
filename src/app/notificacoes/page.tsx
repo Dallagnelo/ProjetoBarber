@@ -6,11 +6,12 @@ import { PushCard } from "@/components/push";
 import { getShop, requireUser } from "@/lib/auth";
 import { addDays, nowMs, ymdInTz } from "@/lib/time";
 import { MarkRead } from "./mark-read";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function NotificacoesPage() {
   return (
     <MobileShell size="medium">
-      <Suspense fallback={<main className="flex-1 px-5 py-7 text-muted">Carregando...</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Content />
       </Suspense>
       <BottomNav />

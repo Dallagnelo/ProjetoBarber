@@ -4,10 +4,11 @@ import { Alert, Avatar } from "@/components/ui";
 import { getShop, requireStaff } from "@/lib/auth";
 import { shortDate, ymdInTz } from "@/lib/time";
 import { deleteReview } from "../actions";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function AvaliacoesPage({ searchParams }: PageProps<"/admin/avaliacoes">) {
   return (
-    <Suspense fallback={<main className="px-4 py-6 text-muted lg:px-8">Carregando...</main>}>
+    <Suspense fallback={<PageSkeleton variant="admin" />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );
