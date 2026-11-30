@@ -600,6 +600,7 @@ export type Database = {
           duration_minutes: number;
           id: string;
           name: string;
+          photo_url: string | null;
           price_cents: number;
           sort_order: number;
         };
@@ -611,6 +612,7 @@ export type Database = {
           duration_minutes: number;
           id?: string;
           name: string;
+          photo_url?: string | null;
           price_cents: number;
           sort_order?: number;
         };
@@ -621,6 +623,7 @@ export type Database = {
           duration_minutes?: number;
           id?: string;
           name?: string;
+          photo_url?: string | null;
           price_cents?: number;
           sort_order?: number;
         };

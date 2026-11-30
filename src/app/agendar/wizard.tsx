@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Alert, Avatar } from "@/components/ui";
+import { Alert, Avatar, ServiceThumb } from "@/components/ui";
 import { BackIcon, CheckIcon, ClockIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -23,6 +23,7 @@ type Service = {
   description: string | null;
   duration_minutes: number;
   price_cents: number;
+  photo_url?: string | null;
 };
 type Barber = { id: string; name: string; bio: string | null; photo_url?: string | null };
 type Rating = { barber_id: string; average: number; total: number };
@@ -267,6 +268,7 @@ export function BookingWizard(props: {
                     sel ? "border-2 border-brand bg-brand-tint p-[15px]" : "border border-line bg-card hover:border-line-2"
                   }`}
                 >
+                  <ServiceThumb src={s.photo_url} size={52} />
                   <span className="flex flex-1 flex-col gap-1">
                     <b className="text-base">{s.name}</b>
                     <span className={`text-[13px] ${sel ? "text-[#C9C4B0]" : "text-muted"}`}>
@@ -337,7 +339,7 @@ export function BookingWizard(props: {
                       : "border border-line bg-card px-4 py-3.5 hover:border-line-2"
                   }`}
                 >
-                  <Avatar name={b.name} active={sel} />
+                  <Avatar name={b.name} active={sel} src={b.photo_url} />
                   <span className="flex flex-1 flex-col gap-1">
                     <b className="text-base">{b.name}</b>
                     <Stars rating={ratingOf(b.id)} />

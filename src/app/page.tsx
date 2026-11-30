@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Avatar, LogoMark } from "@/components/ui";
+import { Avatar, LogoMark, ServiceThumb } from "@/components/ui";
 import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
 import { ChatIcon, MapPinIcon, NextIcon, PlusIcon, ScissorsIcon, StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
@@ -35,7 +35,7 @@ async function HomeContent() {
     await Promise.all([
       supabase
         .from("services")
-        .select("id, name, duration_minutes, price_cents")
+        .select("id, name, duration_minutes, price_cents, photo_url")
         .eq("active", true)
         .order("sort_order")
         .order("name"),
@@ -202,9 +202,7 @@ async function HomeContent() {
                   href={`/agendar?servico=${s.id}`}
                   className="card flex items-center gap-3.5 p-3.5 transition-colors hover:border-line-2"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
-                    <ScissorsIcon size={20} />
-                  </span>
+                  <ServiceThumb src={s.photo_url} size={52} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[15px] font-bold">{s.name}</span>
                     <span className="text-[13px] text-muted">{formatDuration(s.duration_minutes)}</span>
@@ -232,12 +230,7 @@ async function HomeContent() {
                   href={`/agendar?barbeiro=${b.id}`}
                   className="card flex w-[136px] shrink-0 snap-start flex-col items-center gap-2 p-4 text-center transition-colors hover:border-line-2"
                 >
-                  {b.photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={b.photo_url} alt="" className="h-16 w-16 rounded-full object-cover" />
-                  ) : (
-                    <Avatar name={b.name} size={64} />
-                  )}
+                  <Avatar name={b.name} size={72} src={b.photo_url} />
                   <span className="line-clamp-2 text-sm font-bold leading-tight">{b.name}</span>
                   <span className="flex items-center gap-1 text-xs text-muted">
                     {r ? (
