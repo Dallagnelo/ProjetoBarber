@@ -49,16 +49,6 @@ async function Content({ searchParams }: Pick<PageProps<"/produtos">, "searchPar
         )}
       </header>
 
-      {all.length > 0 && shop.phone && (
-      <div className="flex items-center gap-3 rounded-2xl border border-brand/25 bg-brand-tint px-4 py-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-ink">
-          <BagIcon size={18} />
-        </span>
-        <p className="m-0 text-[13px] leading-snug text-[#D6D0BA]">
-          Toque no produto para ver fotos e detalhes. Em <b className="text-brand">Quero</b>, você pede pelo WhatsApp e retira na barbearia.
-        </p>
-      </div>
-      )}
 
       {categories.length > 0 && (
         <nav aria-label="Categorias" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">

@@ -38,7 +38,6 @@ async function Content() {
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
       <header className="flex flex-col gap-0.5 print:hidden">
-        <span className="eyebrow text-brand">INSTAGRAM, GOOGLE E BALCÃO</span>
         <h1 className="font-display m-0 text-5xl leading-none">DIVULGAR</h1>
       </header>
 
