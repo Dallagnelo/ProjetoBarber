@@ -4,12 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BagIcon,
-  BellIcon,
-  BoxIcon,
   CalendarIcon,
   ChartIcon,
   QrIcon,
-  ReceiptIcon,
   SettingsIcon,
   UsersIcon,
 } from "@/components/icons";
@@ -19,11 +16,9 @@ const items = [
   { href: "/admin", label: "Agenda", Icon: CalendarIcon, staff: true },
   { href: "/admin/clientes", label: "Clientes", Icon: UsersIcon },
   { href: "/admin/faturamento", label: "Faturamento", Icon: ChartIcon },
-  { href: "/admin/pedidos", label: "Pedidos", Icon: ReceiptIcon },
-  { href: "/admin/produtos", label: "Produtos", Icon: BagIcon },
-  { href: "/admin/estoque", label: "Estoque", Icon: BoxIcon },
-  { href: "/admin/notificacoes", label: "Notificações", Icon: BellIcon },
-  { href: "/admin/divulgar", label: "Divulgar", Icon: QrIcon },
+  // Produtos junta vitrine, estoque e pedidos; Divulgar junta link/QR e avisos (abas no topo de cada tela)
+  { href: "/admin/produtos", label: "Produtos", Icon: BagIcon, also: ["/admin/estoque", "/admin/pedidos"] },
+  { href: "/admin/divulgar", label: "Divulgar", Icon: QrIcon, also: ["/admin/notificacoes"] },
   { href: "/admin/cadastros", label: "Cadastros", Icon: SettingsIcon },
 ];
 
@@ -31,8 +26,10 @@ export function AdminNav({ admin }: { admin: boolean }) {
   const path = usePathname();
   return (
     <nav aria-label="Menu do painel" className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
-      {items.filter((i) => admin || ("staff" in i && i.staff)).map(({ href, label, Icon }) => {
-        const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
+      {items.filter((i) => admin || ("staff" in i && i.staff)).map((item) => {
+        const { href, label, Icon } = item;
+        const also: readonly string[] = ("also" in item && item.also) || [];
+        const active = href === "/admin" ? path === "/admin" : [href, ...also].some((h) => path.startsWith(h));
         return (
           <Link
             key={href}

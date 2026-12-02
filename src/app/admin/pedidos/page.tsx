@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionTabs } from "../section-tabs";
 import { Modal } from "@/components/modal";
 import { ChatIcon, PlusIcon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
@@ -51,6 +52,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
+      <SectionTabs group="produtos" current="/admin/pedidos" />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display m-0 text-5xl leading-none">PEDIDOS</h1>
         <Link href={`${ret}${ret.includes("?") ? "&" : "?"}novo=1`} scroll={false} className="btn-primary-sm">

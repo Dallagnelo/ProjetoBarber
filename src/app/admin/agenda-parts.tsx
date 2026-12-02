@@ -9,10 +9,12 @@ export function AgendaHeader({
   ymd,
   view,
   canCreate,
+  canBlock = false,
 }: {
   ymd: string;
   view: "dia" | "semana";
   canCreate: boolean;
+  canBlock?: boolean;
 }) {
   const step = view === "semana" ? 7 : 1;
   const weekStart = addDays(ymd, -weekday(ymd));
@@ -73,6 +75,11 @@ export function AgendaHeader({
             </Link>
           ))}
         </div>
+        {canBlock && (
+          <Link href={`/admin?data=${ymd}&bloquear=1`} scroll={false} className="btn-ghost">
+            Bloquear horário
+          </Link>
+        )}
         {canCreate && (
           <Link href={`/admin?data=${ymd}&novo=1`} scroll={false} className="btn-primary-sm">
             <PlusIcon size={18} />
