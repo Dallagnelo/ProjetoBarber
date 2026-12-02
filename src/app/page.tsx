@@ -82,12 +82,34 @@ async function Content() {
             )}
           </div>
           <div className="mt-2 flex gap-2 lg:max-w-[460px]">
-            <Link
-              href="/agendar"
-              className="flex h-14 flex-1 items-center justify-center rounded-full bg-brand text-[17px] font-bold text-ink transition-colors hover:bg-brand-hover"
-            >
-              Agendar horário
-            </Link>
+            {/* Já tem horário: o botão da capa mostra o horário (o "agendar" fica só na barra de baixo) */}
+            {nextAppt ? (
+              <Link
+                href="/meus-agendamentos"
+                className="flex h-14 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/12 pl-2 pr-4 text-white backdrop-blur transition-colors hover:bg-white/20"
+              >
+                <Avatar
+                  name={nextAppt.barbers?.name ?? "?"}
+                  src={nextAppt.barbers?.photo_url}
+                  size={40}
+                  className="ring-2 ring-brand"
+                />
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span className="truncate text-[15px] font-bold">Ver meu horário</span>
+                  <span className="truncate text-[13px] text-white/75">
+                    {dayLabel(nextAppt.starts_at, tz)} às {formatTime(new Date(nextAppt.starts_at), tz)}
+                  </span>
+                </span>
+                <NextIcon size={18} className="shrink-0 text-brand" />
+              </Link>
+            ) : (
+              <Link
+                href="/agendar"
+                className="flex h-14 flex-1 items-center justify-center rounded-full bg-brand text-[17px] font-bold text-ink transition-colors hover:bg-brand-hover"
+              >
+                Agendar horário
+              </Link>
+            )}
             {d.waUrl && (
               <a
                 href={d.waUrl}
@@ -116,25 +138,6 @@ async function Content() {
 
       <div className="flex flex-col gap-9 px-5 pt-2 lg:mt-8">
         {profile && <PushBanner />}
-
-        {/* Próximo horário */}
-        {nextAppt && (
-          <Link
-            href="/meus-agendamentos"
-            className="flex items-center gap-3.5 rounded-3xl border border-white/10 bg-card p-3.5 lg:max-w-[520px]"
-          >
-            <Avatar name={nextAppt.barbers?.name ?? "?"} src={nextAppt.barbers?.photo_url} size={56} className="!rounded-2xl" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-xs font-medium text-white/50">Seu próximo horário</span>
-              <span className="truncate text-[15px] font-bold">{nextAppt.services_label ?? nextAppt.services?.name}</span>
-              <span className="truncate text-[13px] text-white/70">
-                {dayLabel(nextAppt.starts_at, tz)} às {formatTime(new Date(nextAppt.starts_at), tz)} com{" "}
-                {firstName(nextAppt.barbers?.name ?? "")}
-              </span>
-            </span>
-            <NextIcon size={20} className="text-brand" />
-          </Link>
-        )}
 
         {/* Barbeiros em cartões altos com foto */}
         {!!d.barbers.length && (
