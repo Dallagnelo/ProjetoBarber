@@ -42,7 +42,11 @@ async function Content() {
 
         <div className="relative flex items-center justify-between px-5 pt-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-mark.png" alt="" className="h-9 w-9 object-contain" />
+          <img
+            src="/brand/lion.png"
+            alt=""
+            className="h-12 w-12 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"
+          />
           {profile ? (
             <span className="flex items-center gap-3">
               {profile.role !== "client" && (
