@@ -649,7 +649,8 @@ export async function createOrder(formData: FormData) {
     back(reopen, { erro: msg });
   }
   if (orderId && isPaymentMethod(method)) {
-    await supabase.rpc("set_order_payment", { p_order: orderId, p_method: method });
+    const { error: payError } = await supabase.rpc("set_order_payment", { p_order: orderId, p_method: method });
+    if (payError) back("/admin/pedidos", { erro: "Pedido registrado, mas a forma de pagamento não foi salva." });
   }
   back(pickedUp ? "/admin/pedidos?aba=retirados" : "/admin/pedidos", {
     ok: pickedUp ? "Venda registrada e estoque atualizado." : "Pedido registrado. Os produtos ficaram reservados.",
@@ -665,7 +666,8 @@ export async function setOrderStatus(formData: FormData) {
   if (error) back(ret, { erro: "Não foi possível atualizar o pedido." });
   const method = str(formData, "payment_method");
   if (status === "retirado" && isPaymentMethod(method)) {
-    await supabase.rpc("set_order_payment", { p_order: str(formData, "id"), p_method: method });
+    const { error: payError } = await supabase.rpc("set_order_payment", { p_order: str(formData, "id"), p_method: method });
+    if (payError) back(ret, { erro: "Pedido marcado como retirado, mas a forma de pagamento não foi salva." });
   }
   back(ret, {
     ok:
