@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Alert, Avatar, ServiceThumb, Ticket } from "@/components/ui";
-import { BackIcon, CheckIcon, ClockIcon } from "@/components/icons";
+import { Alert, Avatar } from "@/components/ui";
+import { BackIcon, CheckIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { barberSlots, worksOn, type Busy, type WorkingRange } from "@/lib/slots";
 import {
+  WEEKDAY_LONG,
   dayNumber,
   minutesInTz,
   minutesToTime,
   monthLong,
-  monthShort as monthShortOf,
-  WEEKDAY_LONG,
+  monthShort,
   weekday,
   weekdayShort,
   ymdInTz,
@@ -32,8 +32,10 @@ type Service = {
 type Barber = { id: string; name: string; bio: string | null; photo_url?: string | null };
 type Link_ = { barber_id: string; service_id: string };
 
-const ANY = "any";
-
+/**
+ * Agendar em uma tela, "horario primeiro": escolhe os servicos e o dia, e ja aparecem
+ * os horarios livres de cada barbeiro lado a lado. Tocar num horario escolhe o barbeiro junto.
+ */
 export function BookingWizard(props: {
   services: Service[];
   barbers: Barber[];
@@ -53,12 +55,10 @@ export function BookingWizard(props: {
   const { services, barbers, links, hours, tz, interval, days } = props;
 
   const validServices = props.initialServiceIds.filter((id, i, a) => a.indexOf(id) === i && services.some((s) => s.id === id));
-  const validBarber = barbers.some((b) => b.id === props.initialBarberId) ? props.initialBarberId : null;
+  // barbeiro de antes (remarcar / repetir) aparece primeiro na lista
+  const preferred = barbers.some((b) => b.id === props.initialBarberId) ? props.initialBarberId : null;
 
   const [serviceIds, setServiceIds] = useState<string[]>(validServices);
-  const [barberId, setBarberId] = useState<string | null>(validBarber);
-  // secao aberta para troca (servico ou barbeiro ja escolhido); servicos comecam abertos ate confirmar
-  const [editing, setEditing] = useState<"service" | "barber" | null>(validServices.length ? null : "service");
   const [pickedYmd, setYmd] = useState<string | null>(props.initialYmd);
   const [waitlist, setWaitlist] = useState<string[]>(props.waitlistDays);
   const [slot, setSlot] = useState<{ minutes: number; barberId: string } | null>(null);
@@ -79,39 +79,35 @@ export function BookingWizard(props: {
   }, [serviceIds, services]);
   const serviceKey = serviceIds.join(",");
 
-  const doesAll = (barber: string | null, ids: string[]) => {
-    const own = links.filter((l) => l.barber_id === barber);
-    return own.length === 0 || ids.every((id) => own.some((l) => l.service_id === id));
-  };
-
-  const eligibleBarbers = useMemo(
-    () => (serviceIds.length ? barbers.filter((b) => doesAll(b.id, serviceIds)) : barbers),
+  // barbeiros que fazem todos os servicos escolhidos (o preferido primeiro)
+  const eligible = useMemo(() => {
+    const doesAll = (barber: string) => {
+      const own = links.filter((l) => l.barber_id === barber);
+      return own.length === 0 || serviceIds.every((id) => own.some((l) => l.service_id === id));
+    };
+    const list = barbers.filter((b) => doesAll(b.id));
+    return preferred ? [...list.filter((b) => b.id === preferred), ...list.filter((b) => b.id !== preferred)] : list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [barbers, links, serviceKey],
-  );
-
-  const candidateIds = useMemo(
-    () => (barberId && barberId !== ANY ? [barberId] : eligibleBarbers.map((b) => b.id)),
-    [barberId, eligibleBarbers],
-  );
+  }, [barbers, links, serviceKey, preferred]);
+  const eligibleKey = eligible.map((b) => b.id).join(",");
 
   const openDays = useMemo(
-    () => days.filter((d) => candidateIds.some((id) => worksOn(id, d, hours))),
-    [days, candidateIds, hours],
+    () => days.filter((d) => eligible.some((b) => worksOn(b.id, d, hours))),
+    [days, eligible, hours],
   );
   // dia escolhido, ou o primeiro dia aberto
   const ymd = pickedYmd && openDays.includes(pickedYmd) ? pickedYmd : (openDays[0] ?? null);
 
-
-  // busca horarios ocupados do dia escolhido
+  // busca os horarios ocupados de todos os barbeiros no dia escolhido
   useEffect(() => {
-    if (!serviceKey || !barberId || !ymd || !candidateIds.length) return;
+    if (!serviceKey || !ymd || !eligibleKey) return;
+    const ids = eligibleKey.split(",").filter((id) => worksOn(id, ymd, hours));
     let cancelled = false;
     const supabase = createClient();
     const from = zonedToUtc(ymd, 0, tz).toISOString();
     const to = zonedToUtc(ymd, 24 * 60, tz).toISOString();
     Promise.all(
-      candidateIds.map((id) =>
+      ids.map((id) =>
         supabase
           .rpc("busy_slots", { p_barber_id: id, p_from: from, p_to: to })
           .then((r) => [id, r.data ?? []] as const),
@@ -127,40 +123,29 @@ export function BookingWizard(props: {
     return () => {
       cancelled = true;
     };
-  }, [serviceKey, barberId, ymd, candidateIds, tz]);
+  }, [serviceKey, ymd, eligibleKey, tz, hours]);
 
-  // horarios do dia: para "qualquer barbeiro", um horario esta livre se algum barbeiro estiver livre
-  const daySlots = useMemo(() => {
+  // horarios livres de cada barbeiro no dia (os que ja passaram somem)
+  const perBarber = useMemo(() => {
     if (!ymd || !service) return [];
-    const byMinute = new Map<number, { minutes: number; free: boolean; barberId: string | null }>();
-    for (const id of candidateIds) {
-      const list = busy[`${id}:${ymd}`];
-      if (!list) continue;
-      for (const s of barberSlots({
-        ymd,
-        tz,
-        barberId: id,
-        hours,
-        busy: list,
-        duration: service.duration_minutes,
-        interval,
-      })) {
-        const cur = byMinute.get(s.minutes);
-        if (!cur) byMinute.set(s.minutes, { minutes: s.minutes, free: s.free, barberId: s.free ? id : null });
-        else if (!cur.free && s.free) byMinute.set(s.minutes, { minutes: s.minutes, free: true, barberId: id });
-      }
-    }
-    // horarios de hoje que ja passaram somem (antes apareciam riscados, iguais aos ocupados)
     const now = new Date();
     const nowMin = ymdInTz(now, tz) === ymd ? minutesInTz(now, tz) : -1;
-    return [...byMinute.values()].filter((s) => s.minutes > nowMin).sort((a, b) => a.minutes - b.minutes);
-  }, [ymd, service, candidateIds, busy, tz, hours, interval]);
+    return eligible.map((b) => {
+      const works = worksOn(b.id, ymd, hours);
+      const list = busy[`${b.id}:${ymd}`];
+      const free =
+        works && list
+          ? barberSlots({ ymd, tz, barberId: b.id, hours, busy: list, duration: service.duration_minutes, interval })
+              .filter((s) => s.free && s.minutes > nowMin)
+              .map((s) => s.minutes)
+          : [];
+      return { barber: b, works, loading: works && !list, free };
+    });
+  }, [ymd, service, eligible, busy, tz, hours, interval]);
 
-  const chosenBarber = barbers.find((b) => b.id === (slot?.barberId ?? barberId)) ?? null;
-
-  function scrollTo(id: string) {
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  }
+  const loading = perBarber.some((p) => p.loading);
+  const anyFree = perBarber.some((p) => p.free.length);
+  const chosenBarber = barbers.find((b) => b.id === slot?.barberId) ?? null;
 
   function toggleService(id: string) {
     setServiceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -168,33 +153,22 @@ export function BookingWizard(props: {
     setError(null);
   }
 
-  function doneServices() {
-    if (!serviceIds.length) return;
-    setEditing(null);
-    // barbeiro escolhido que nao faz todos os servicos volta a ser escolhido
-    const keepBarber = !!barberId && (barberId === ANY || doesAll(barberId, serviceIds));
-    if (!keepBarber) setBarberId(null);
-    scrollTo(keepBarber ? "sec-horario" : "sec-barbeiro");
+  function pickDay(d: string) {
+    setYmd(d);
+    setSlot(null);
+    setError(null);
   }
 
   function enterWaitlist() {
     if (!ymd) return;
     setError(null);
     startTransition(async () => {
-      const res = await joinWaitlist({ day: ymd, barberId: barberId === ANY ? null : barberId, serviceIds });
+      const res = await joinWaitlist({ day: ymd, barberId: null, serviceIds });
       if (res.error) setError(res.error);
-      else setWaitlist((w) => [...w, `${ymd}:${barberId === ANY ? "" : barberId}`]);
+      else setWaitlist((w) => [...w, `${ymd}:`]);
     });
   }
-  const onWaitlist = !!ymd && waitlist.includes(`${ymd}:${barberId === ANY ? "" : (barberId ?? "")}`);
-
-  function pickBarber(id: string) {
-    setBarberId(id);
-    setSlot(null);
-    setEditing(null);
-    setError(null);
-    scrollTo("sec-horario");
-  }
+  const onWaitlist = !!ymd && waitlist.some((w) => w.startsWith(`${ymd}:`));
 
   function confirm() {
     if (!service || !slot || !ymd) return;
@@ -212,29 +186,24 @@ export function BookingWizard(props: {
         // atualiza os horarios ocupados
         setBusy({});
         setSlot(null);
-        scrollTo("sec-horario");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
   }
 
-  const showServices = !service || editing === "service";
-  const showBarbers = !!service && (!barberId || editing === "barber");
-  const barberLabel = barberId === ANY ? "Qualquer barbeiro" : (barbers.find((b) => b.id === barberId)?.name ?? "");
-
   return (
-    <main className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-7 lg:pt-4">
-      <header className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href={props.rescheduleId ? "/meus-agendamentos" : "/"}
-            aria-label="Voltar"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card"
-          >
-            <BackIcon size={20} />
-          </Link>
-          {props.rescheduleId && <span className="text-[13px] font-semibold text-brand">Remarcando horário</span>}
-        </div>
-        <h1 className="sr-only">{props.rescheduleId ? "Escolha o novo horário" : "Agende seu horário"}</h1>
+    <main className="flex flex-1 flex-col gap-6 px-5 pt-5 lg:pt-4">
+      <header className="flex items-center gap-3.5">
+        <Link
+          href={props.rescheduleId ? "/meus-agendamentos" : "/"}
+          aria-label="Voltar"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card"
+        >
+          <BackIcon size={20} />
+        </Link>
+        <h1 className="m-0 text-[22px] font-extrabold tracking-[-0.01em]">
+          {props.rescheduleId ? "Remarcar horário" : "Agendar"}
+        </h1>
       </header>
 
       {error && <Alert kind="error">{error}</Alert>}
@@ -253,12 +222,18 @@ export function BookingWizard(props: {
         </Alert>
       )}
 
-      {/* 1. Servico */}
-      <Section n={1} title="Serviços" done={!!service && !showServices} id="sec-servico">
-        {showServices ? (
-          <div className="flex flex-col gap-2">
-            {services.length === 0 && <p className="text-muted">Nenhum serviço disponível no momento.</p>}
-            {services.length > 1 && <p className="-mt-1 mb-1 text-[13px] text-muted">Escolha um ou mais. O tempo e o valor somam sozinhos.</p>}
+      {/* Servicos */}
+      <section aria-labelledby="t-servicos" className="flex flex-col gap-3">
+        <h2 id="t-servicos" className="m-0 flex items-baseline justify-between gap-3 text-[15px] font-extrabold">
+          Serviços
+          <span className="text-[13px] font-semibold text-muted">
+            {service ? `${formatDuration(service.duration_minutes)}, ${formatPrice(service.price_cents)}` : "escolha um ou mais"}
+          </span>
+        </h2>
+        {services.length === 0 ? (
+          <p className="text-muted">Nenhum serviço disponível no momento.</p>
+        ) : (
+          <div className="-mx-5 grid auto-cols-max grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex lg:flex-wrap lg:px-0">
             {services.map((s) => {
               const sel = serviceIds.includes(s.id);
               return (
@@ -267,388 +242,194 @@ export function BookingWizard(props: {
                   type="button"
                   aria-pressed={sel}
                   onClick={() => toggleService(s.id)}
-                  className={`flex items-center gap-3.5 rounded-3xl bg-card p-2.5 pr-4 text-left ring-inset transition-shadow ${
-                    sel ? "ring-2 ring-brand" : ""
+                  className={`flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold transition-colors ${
+                    sel ? "bg-brand text-ink" : "bg-card hover:bg-card-2"
                   }`}
                 >
-                  <Picked sel={sel}>
-                    <ServiceThumb src={s.photo_url} size={64} className="!rounded-2xl" />
-                  </Picked>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <b className="text-[16px]">{s.name}</b>
-                    <span className="text-[13px] text-muted">
-                      <span className="whitespace-nowrap">{formatDuration(s.duration_minutes)}</span>
-                      {s.description ? ` · ${s.description}` : ""}
-                    </span>
-                  </span>
-                  <span className={`whitespace-nowrap text-[16px] font-bold ${sel ? "text-brand" : ""}`}>
-                    {formatPrice(s.price_cents)}
-                  </span>
+                  {sel && <CheckIcon size={14} />}
+                  {s.name}
+                  <span className={`font-semibold ${sel ? "text-ink/60" : "text-muted"}`}>{formatPrice(s.price_cents)}</span>
                 </button>
               );
             })}
           </div>
-        ) : (
-          service && (
-            <Chosen
-              title={service.name}
-              detail={`${formatDuration(service.duration_minutes)} · ${formatPrice(service.price_cents)}`}
-              onChange={() => setEditing("service")}
-            />
-          )
         )}
-      </Section>
+      </section>
 
-      {/* 2. Barbeiro */}
-      <Section n={2} title="Barbeiro" done={!!barberId && !showBarbers && !!service} locked={!service} id="sec-barbeiro">
-        {!service ? (
-          <Locked text="Escolha o serviço primeiro." />
-        ) : showBarbers ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {eligibleBarbers.length === 0 && <p className="col-span-full text-muted">Nenhum barbeiro disponível para esse serviço.</p>}
-            {eligibleBarbers.map((b) => {
-              const sel = b.id === barberId;
+      {/* Dia */}
+      <section aria-labelledby="t-dia" className={`flex flex-col gap-3 ${service ? "" : "opacity-40"}`}>
+        <h2 id="t-dia" className="m-0 flex items-baseline justify-between gap-3 text-[15px] font-extrabold">
+          Dia
+          <span className="text-[13px] font-semibold text-muted">{ymd ? monthLong(ymd) : ""}</span>
+        </h2>
+        {openDays.length === 0 ? (
+          <p className="text-sm text-muted">Sem dias disponíveis no momento.</p>
+        ) : (
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0">
+            {days.map((d, i) => {
+              const open = openDays.includes(d);
+              const sel = d === ymd;
               return (
                 <button
-                  key={b.id}
+                  key={d}
                   type="button"
+                  disabled={!open || !service}
                   aria-pressed={sel}
-                  onClick={() => pickBarber(b.id)}
-                  className={`relative aspect-[3/4] overflow-hidden rounded-3xl bg-card text-left ${sel ? "ring-[3px] ring-brand" : ""}`}
+                  aria-label={`${WEEKDAY_LONG[weekday(d)]}, ${dayNumber(d)} de ${monthLong(d)}`}
+                  onClick={() => pickDay(d)}
+                  className={`flex h-[72px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] ${
+                    sel ? "bg-brand text-ink" : open ? "bg-card hover:bg-card-2" : "border border-line text-faint"
+                  }`}
                 >
-                  {b.photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={b.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  ) : (
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <Avatar name={b.name} size={72} />
-                    </span>
-                  )}
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-                  {sel && (
-                    <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-ink">
-                      <CheckIcon size={15} />
-                    </span>
-                  )}
-                  <span className="absolute inset-x-3 bottom-3 flex flex-col">
-                    <b className="truncate text-[16px] leading-tight">{b.name}</b>
-                    {b.bio && <span className="line-clamp-2 text-[12px] text-white/70">{b.bio}</span>}
-                  </span>
+                  <span className={`text-xs font-bold ${!sel && open ? "text-muted" : ""}`}>{i === 0 ? "Hoje" : title(weekdayShort(d))}</span>
+                  <span className="font-display text-[28px] leading-none">{dayNumber(d)}</span>
                 </button>
               );
             })}
-            {eligibleBarbers.length > 1 && (
-              <button
-                type="button"
-                aria-pressed={barberId === ANY}
-                onClick={() => pickBarber(ANY)}
-                className={`col-span-full flex items-center gap-3.5 rounded-3xl bg-card p-3 text-left ${
-                  barberId === ANY ? "ring-2 ring-inset ring-brand" : ""
-                }`}
-              >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-card-2 text-brand">
-                  <ClockIcon size={22} />
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <b className="text-[15px]">Qualquer barbeiro</b>
-                  <span className="text-[13px] text-muted">Mostra todos os horários livres</span>
-                </span>
-                {barberId === ANY && <CheckIcon size={18} className="text-brand" />}
-              </button>
-            )}
           </div>
+        )}
+      </section>
+
+      {/* Horarios livres por barbeiro */}
+      <section aria-labelledby="t-horarios" className="flex flex-col">
+        <h2 id="t-horarios" className="m-0 mb-1 text-[15px] font-extrabold">
+          {ymd && service ? `Horários livres ${ymd === days[0] ? "hoje" : `na ${WEEKDAY_LONG[weekday(ymd)].toLowerCase()}`}` : "Horários livres"}
+        </h2>
+        {!service ? (
+          <p className="text-[13px] text-muted">Escolha o serviço para ver os horários de cada barbeiro.</p>
+        ) : eligible.length === 0 ? (
+          <p className="text-[13px] text-muted">Nenhum barbeiro faz todos esses serviços juntos. Tire um deles.</p>
         ) : (
-          <Chosen
-            title={barberLabel}
-            detail={barberId === ANY ? "Você vê os horários de todos" : "Seu barbeiro"}
-            onChange={() => setEditing("barber")}
+          <>
+            {!loading && !anyFree && (
+              <p className="mt-1 text-[13px] text-muted">Todos os horários desse dia estão ocupados. Veja outro dia.</p>
+            )}
+            <div className="-mx-5 lg:mx-0">
+              {perBarber.map(({ barber: b, works, loading: wait, free }) => {
+                const mine = slot?.barberId === b.id;
+                return (
+                  <div key={b.id} className="border-b border-line py-3.5 last:border-0">
+                    <div className="flex items-center gap-3 px-5 lg:px-0">
+                      <Avatar name={b.name} src={b.photo_url} size={46} active={mine} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <b className="truncate text-[15.5px]">{b.name}</b>
+                        {b.bio && <span className="truncate text-[13px] text-muted">{b.bio}</span>}
+                      </span>
+                      <span className="shrink-0 text-[12.5px] font-bold text-muted">
+                        {!works ? "Folga" : wait ? "" : free.length ? `${free.length} ${free.length === 1 ? "livre" : "livres"}` : "Lotado"}
+                      </span>
+                    </div>
+                    {works && (wait || free.length > 0) && (
+                      <div className="mt-3 flex gap-2 overflow-x-auto px-5 pb-1 lg:flex-wrap lg:px-0">
+                        {wait
+                          ? Array.from({ length: 4 }, (_, k) => (
+                              <span key={k} className="h-10 w-[68px] shrink-0 animate-pulse rounded-full bg-card" />
+                            ))
+                          : free.map((m) => {
+                              const sel = mine && slot?.minutes === m;
+                              return (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  aria-pressed={sel}
+                                  aria-label={`${minutesToTime(m)} com ${b.name}`}
+                                  onClick={() => {
+                                    setSlot({ minutes: m, barberId: b.id });
+                                    setError(null);
+                                  }}
+                                  className={`h-10 shrink-0 rounded-full px-4 text-[14px] font-bold transition-colors ${
+                                    sel ? "bg-brand text-ink" : "bg-card hover:bg-card-2"
+                                  }`}
+                                >
+                                  {minutesToTime(m)}
+                                </button>
+                              );
+                            })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {!props.rescheduleId && ymd && !loading && (
+              onWaitlist ? (
+                <p className="mt-3 rounded-2xl border border-brand/40 bg-brand-tint px-4 py-3 text-[13px]">
+                  Você está na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, você recebe um aviso
+                  na hora.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className="mt-3 flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-left"
+                  disabled={pending}
+                  onClick={enterWaitlist}
+                >
+                  <b className="text-[14px] text-brand">Não achou o horário que queria?</b>
+                  <span className="text-[13px] text-muted">
+                    Entre na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, avisamos na hora.
+                  </span>
+                </button>
+              )
+            )}
+          </>
+        )}
+      </section>
+
+      {slot && (
+        <section className="flex flex-col gap-2">
+          <label htmlFor="obs" className="label">
+            Observação para o barbeiro (opcional)
+          </label>
+          <textarea
+            id="obs"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={500}
+            placeholder="Ex.: degradê baixo, manter o topo"
+            className="field h-[84px] resize-none"
           />
-        )}
-      </Section>
+          <p className="text-[13px] text-muted">Você pode cancelar ou remarcar até {props.minCancelHours}h antes do horário.</p>
+        </section>
+      )}
 
-      {/* 3. Dia e horario */}
-      <Section n={3} title="Dia e horário" done={!!slot} locked={!service || !barberId} id="sec-horario">
-        {!service || !barberId ? (
-          <Locked text={!service ? "Escolha o serviço e o barbeiro." : "Escolha o barbeiro."} />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <b className="text-[17px] font-bold capitalize leading-none">{ymd ? monthLong(ymd) : ""}</b>
-              <span className="text-[13px] text-muted">{formatDuration(service.duration_minutes)}</span>
-            </div>
-            {openDays.length === 0 ? (
-              <p className="text-muted">Sem dias disponíveis no momento.</p>
-            ) : (
-              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0">
-                {days.map((d) => {
-                  const open = openDays.includes(d);
-                  const sel = d === ymd;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={!open}
-                      aria-pressed={sel}
-                      onClick={() => {
-                        setYmd(d);
-                        setSlot(null);
-                      }}
-                      className={`flex h-[76px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl ${
-                        sel ? "bg-brand text-ink" : open ? "bg-card hover:bg-card-2" : "text-faint"
-                      }`}
-                    >
-                      <span className={`text-xs font-bold ${!sel && open ? "text-muted" : ""}`}>{weekdayShort(d)}</span>
-                      <span className={`font-display text-[30px] leading-none ${!open ? "line-through decoration-1" : ""}`}>{dayNumber(d)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {candidateIds.some((id) => !busy[`${id}:${ymd}`]) ? (
-              <p className="text-sm text-muted">Carregando horários...</p>
-            ) : (
-              <SlotGroups
-                waitlist={
-                  !props.rescheduleId && ymd ? (
-                    onWaitlist ? (
-                      <p className="rounded-2xl border border-brand/40 bg-brand-tint px-4 py-3 text-[13px]">
-                        Você está na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, você recebe um
-                        aviso na hora.
-                      </p>
-                    ) : (
-                      <button
-                        type="button"
-                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-left"
-                        disabled={pending}
-                        onClick={enterWaitlist}
-                      >
-                        <b className="text-[14px] text-brand">Não achou o horário que queria?</b>
-                        <span className="text-[13px] text-muted">
-                          Entre na lista de espera de {dayNumber(ymd)}/{ymd.slice(5, 7)}. Se alguém desmarcar, avisamos na hora.
-                        </span>
-                      </button>
-                    )
-                  ) : null
-                }
-                slots={daySlots}
-                selected={slot?.minutes ?? null}
-                onPick={(s) => {
-                  if (!s.barberId) return;
-                  setSlot({ minutes: s.minutes, barberId: s.barberId });
-                  scrollTo("sec-confirmar");
-                }}
-              />
-            )}
-          </div>
-        )}
-      </Section>
-
-      {/* 4. Confirmar */}
-      <Section n={4} title="Confirmar" locked={!slot} id="sec-confirmar">
-        {!(service && slot && ymd && chosenBarber) ? (
-          <Locked text="Escolha um horário para ver o resumo." />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <Ticket ymd={ymd} top={weekdayLong(ymd)} month={monthShortOf(ymd)} hero>
-              <span className="font-display block text-[40px] leading-[0.9] text-brand">
-                {minutesToTime(slot.minutes)}
-                <span className="ml-1.5 text-xl text-muted">até {minutesToTime(slot.minutes + service.duration_minutes)}</span>
+      {/* Barra de baixo: resumo + confirmar */}
+      <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-3.5 border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-6">
+        <span className="flex min-w-0 flex-1 flex-col">
+          {slot && ymd && service && chosenBarber ? (
+            <>
+              <b className="truncate text-[15px]">
+                {title(weekdayShort(ymd))}, {dayNumber(ymd)} {monthShort(ymd).toLowerCase()} às {minutesToTime(slot.minutes)}
+              </b>
+              <span className="truncate text-[13px] text-muted">
+                com {chosenBarber.name.split(" ")[0]}, {formatDuration(service.duration_minutes)}, {formatPrice(service.price_cents)}
               </span>
-              <b className="mt-2 block text-[17px]">{service.name}</b>
-              <span className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
-                <Avatar name={chosenBarber.name} size={24} src={chosenBarber.photo_url} />
-                com <b className="font-semibold text-bone">{chosenBarber.name}</b>
-              </span>
-              <div className="mt-3 flex items-baseline justify-between border-t border-line-2 pt-2.5 text-[13px] text-muted">
-                <span>{formatDuration(service.duration_minutes)} · pagar na barbearia</span>
-                <span className="text-[18px] font-bold text-bone">{formatPrice(service.price_cents)}</span>
-              </div>
-            </Ticket>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="obs" className="label">
-                Observação para o barbeiro (opcional)
-              </label>
-              <textarea
-                id="obs"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={500}
-                placeholder="Ex.: degradê baixo, manter o topo"
-                className="field h-[84px] resize-none"
-              />
-            </div>
-            <p className="text-[13px] text-muted">
-              Você pode cancelar ou remarcar até {props.minCancelHours}h antes do horário.
-            </p>
-          </div>
-        )}
-      </Section>
-
-      <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
-        {showServices && service ? (
-          // servicos escolhidos: o botao de baixo leva para o barbeiro
-          <div className="flex h-[62px] items-center gap-3 rounded-full bg-brand pl-5 pr-2 text-ink">
-            <span className="flex flex-col leading-tight">
-              <small className="text-xs font-semibold text-ink/70">
-                {serviceIds.length} {serviceIds.length === 1 ? "serviço" : "serviços"} · {formatDuration(service.duration_minutes)}
-              </small>
-              <b className="text-[20px] font-extrabold leading-none">{formatPrice(service.price_cents)}</b>
-            </span>
-            <button
-              type="button"
-              onClick={doneServices}
-              className="ml-auto flex h-[46px] items-center rounded-full bg-ink px-5 text-[15px] font-extrabold text-brand"
-            >
-              {barberId ? "Continuar" : "Escolher barbeiro"}
-            </button>
-          </div>
-        ) : (
-        <button type="button" className="btn-primary w-full" disabled={!slot || pending || !!props.blocked} onClick={confirm}>
-          {pending
-            ? "Confirmando..."
-            : slot && ymd
-              ? `Confirmar · ${dayNumber(ymd)}/${ymd.slice(5, 7)} às ${minutesToTime(slot.minutes)}`
-              : !service
-                ? "Escolha o serviço"
-                : !barberId
-                  ? "Escolha o barbeiro"
-                  : "Escolha um horário"}
+            </>
+          ) : service ? (
+            <>
+              <b className="truncate text-[15px]">{service.name}</b>
+              <span className="text-[13px] text-muted">Escolha um horário</span>
+            </>
+          ) : (
+            <>
+              <b className="text-[15px]">Nada escolhido ainda</b>
+              <span className="text-[13px] text-muted">Comece pelo serviço</span>
+            </>
+          )}
+        </span>
+        <button
+          type="button"
+          className="flex h-12 shrink-0 items-center rounded-full bg-brand px-6 text-[15px] font-extrabold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-35"
+          disabled={!slot || pending || !!props.blocked}
+          onClick={confirm}
+        >
+          {pending ? "Confirmando..." : props.rescheduleId ? "Remarcar" : "Confirmar"}
         </button>
-        )}
       </div>
     </main>
   );
 }
 
-function Section({
-  n,
-  title,
-  done = false,
-  locked = false,
-  id,
-  children,
-}: {
-  n: number;
-  title: string;
-  done?: boolean;
-  locked?: boolean;
-  id: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-t`} className={`flex scroll-mt-4 flex-col gap-3 ${locked ? "opacity-50" : ""}`}>
-      <h2 id={`${id}-t`} className="m-0 flex items-baseline justify-between gap-3">
-        <span className="section-title">{title}</span>
-        {done ? (
-          <span className="flex items-center gap-1 text-[13px] font-semibold text-ok">
-            <CheckIcon size={14} /> Feito
-          </span>
-        ) : (
-          <span className="text-[13px] text-muted">{n} de 4</span>
-        )}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function Chosen({ title, detail, onChange }: { title: string; detail: string; onChange: () => void }) {
-  return (
-    <div className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <b className="truncate text-[15px]">{title}</b>
-        <span className="text-[13px] text-muted">{detail}</span>
-      </span>
-      <button type="button" onClick={onChange} className="text-[13px] font-semibold text-brand">
-        Trocar
-      </button>
-    </div>
-  );
-}
-
-function Locked({ text }: { text: string }) {
-  return <p className="text-[13px] text-muted">{text}</p>;
-}
-
-/** Foto/avatar com o selo de escolhido no canto */
-function Picked({ sel, round = false, children }: { sel: boolean; round?: boolean; children: React.ReactNode }) {
-  return (
-    <span className="relative shrink-0">
-      {children}
-      {sel && (
-        <span
-          className={`absolute flex h-[22px] w-[22px] items-center justify-center rounded-full bg-brand text-ink ring-[3px] ring-ink ${
-            round ? "-bottom-0.5 -right-0.5" : "-bottom-1.5 -right-1.5"
-          }`}
-        >
-          <CheckIcon size={13} />
-        </span>
-      )}
-    </span>
-  );
-}
-
-type DaySlot = { minutes: number; free: boolean; barberId: string | null };
-
-function SlotGroups({
-  slots,
-  selected,
-  onPick,
-  waitlist,
-}: {
-  slots: DaySlot[];
-  selected: number | null;
-  onPick: (s: DaySlot) => void;
-  waitlist: React.ReactNode;
-}) {
-  if (!slots.length) return <p className="text-sm text-muted">Sem horários livres nesse dia. Escolha outro dia.</p>;
-  if (!slots.some((s) => s.free))
-    return (
-      <>
-        <p className="text-sm text-muted">Todos os horários desse dia estão ocupados.</p>
-        {waitlist}
-      </>
-    );
-  const groups = [
-    { label: "Manhã", list: slots.filter((s) => s.minutes < 12 * 60) },
-    { label: "Tarde", list: slots.filter((s) => s.minutes >= 12 * 60 && s.minutes < 18 * 60) },
-    { label: "Noite", list: slots.filter((s) => s.minutes >= 18 * 60) },
-  ].filter((g) => g.list.length);
-  return (
-    <>
-      {groups.map((g) => (
-        <div key={g.label} className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-semibold text-muted">{g.label}</span>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {g.list.map((s) => {
-              const sel = s.minutes === selected;
-              return (
-                <button
-                  key={s.minutes}
-                  type="button"
-                  disabled={!s.free}
-                  aria-pressed={sel}
-                  onClick={() => onPick(s)}
-                  className={`h-11 rounded-xl text-[15px] ${
-                    sel
-                      ? "bg-brand font-bold text-ink"
-                      : s.free
-                        ? "bg-card font-semibold hover:bg-card-2"
-                        : "text-faint line-through"
-                  }`}
-                >
-                  {minutesToTime(s.minutes)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {waitlist}
-    </>
-  );
-}
-
-function weekdayLong(ymd: string) {
-  return WEEKDAY_LONG[weekday(ymd)];
+/** "QUI" -> "Qui" */
+function title(s: string) {
+  return s.charAt(0) + s.slice(1).toLowerCase();
 }
