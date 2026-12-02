@@ -14,8 +14,9 @@ import {
   UsersIcon,
 } from "@/components/icons";
 
+// barbeiro (sem ser admin) só usa a Agenda: as outras telas são do dono
 const items = [
-  { href: "/admin", label: "Agenda", Icon: CalendarIcon },
+  { href: "/admin", label: "Agenda", Icon: CalendarIcon, staff: true },
   { href: "/admin/clientes", label: "Clientes", Icon: UsersIcon },
   { href: "/admin/faturamento", label: "Faturamento", Icon: ChartIcon },
   { href: "/admin/pedidos", label: "Pedidos", Icon: ReceiptIcon },
@@ -26,11 +27,11 @@ const items = [
   { href: "/admin/cadastros", label: "Cadastros", Icon: SettingsIcon },
 ];
 
-export function AdminNav() {
+export function AdminNav({ admin }: { admin: boolean }) {
   const path = usePathname();
   return (
     <nav aria-label="Menu do painel" className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
-      {items.map(({ href, label, Icon }) => {
+      {items.filter((i) => admin || ("staff" in i && i.staff)).map(({ href, label, Icon }) => {
         const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
         return (
           <Link

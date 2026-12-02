@@ -56,3 +56,15 @@ export function whatsappLink(phone: string | null | undefined, text: string) {
   if (!(d.length >= 12 && d.startsWith("55"))) d = `55${d}`;
   return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
 }
+
+/** Formas de pagamento aceitas no balcão (mesma ordem do banco) */
+export const PAYMENT_METHODS = [
+  ["pix", "Pix"],
+  ["dinheiro", "Dinheiro"],
+  ["debito", "Débito"],
+  ["credito", "Crédito"],
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number][0];
+export const paymentLabel = (m: string | null | undefined) =>
+  PAYMENT_METHODS.find(([k]) => k === m)?.[1] ?? "Não informado";
+export const isPaymentMethod = (m: string): m is PaymentMethod => PAYMENT_METHODS.some(([k]) => k === m);

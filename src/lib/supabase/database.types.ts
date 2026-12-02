@@ -88,6 +88,7 @@ export type Database = {
           extra_service_ids: string[];
           id: string;
           notes: string | null;
+          payment_method: Database["public"]["Enums"]["payment_method"] | null;
           price_cents: number;
           service_id: string;
           services_label: string | null;
@@ -105,6 +106,7 @@ export type Database = {
           extra_service_ids?: string[];
           id?: string;
           notes?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null;
           price_cents: number;
           service_id: string;
           services_label?: string | null;
@@ -121,6 +123,7 @@ export type Database = {
           extra_service_ids?: string[];
           id?: string;
           notes?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null;
           price_cents?: number;
           service_id?: string;
           services_label?: string | null;
@@ -343,6 +346,7 @@ export type Database = {
           id: string;
           note: string | null;
           number: number;
+          payment_method: Database["public"]["Enums"]["payment_method"] | null;
           picked_up_at: string | null;
           status: Database["public"]["Enums"]["order_status"];
           total_cents: number;
@@ -357,6 +361,7 @@ export type Database = {
           customer_phone?: string | null;
           id?: string;
           note?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null;
           picked_up_at?: string | null;
           status?: Database["public"]["Enums"]["order_status"];
           total_cents?: number;
@@ -370,6 +375,7 @@ export type Database = {
           customer_phone?: string | null;
           id?: string;
           note?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null;
           picked_up_at?: string | null;
           status?: Database["public"]["Enums"]["order_status"];
           total_cents?: number;
@@ -929,6 +935,10 @@ export type Database = {
         };
         Returns: number;
       };
+      set_order_payment: {
+        Args: { p_method: Database["public"]["Enums"]["payment_method"]; p_order: string };
+        Returns: undefined;
+      };
       set_order_status: {
         Args: { p_order: string; p_status: Database["public"]["Enums"]["order_status"] };
         Returns: undefined;
@@ -945,6 +955,7 @@ export type Database = {
     Enums: {
       appointment_status: "scheduled" | "completed" | "cancelled" | "no_show";
       order_status: "reservado" | "retirado" | "cancelado";
+      payment_method: "pix" | "dinheiro" | "debito" | "credito";
       user_role: "client" | "barber" | "admin";
     };
     CompositeTypes: {
@@ -1066,6 +1077,7 @@ export const Constants = {
     Enums: {
       appointment_status: ["scheduled", "completed", "cancelled", "no_show"],
       order_status: ["reservado", "retirado", "cancelado"],
+      payment_method: ["pix", "dinheiro", "debito", "credito"],
       user_role: ["client", "barber", "admin"],
     },
   },

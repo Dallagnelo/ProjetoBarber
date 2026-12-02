@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { paymentLabel } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { formatTime, ymdInTz } from "@/lib/time";
-import { loadAppointments, periodRange, type Period } from "../data";
+import { loadAppointments, loadSales, periodRange, type Period } from "../data";
 
 const STATUS: Record<string, string> = {
   scheduled: "Marcado",
@@ -28,22 +29,42 @@ export async function GET(request: NextRequest) {
   const p = request.nextUrl.searchParams.get("periodo");
   const period: Period = p === "semana" || p === "ano" ? p : "mes";
   const range = periodRange(period, ymdInTz(new Date(), tz));
-  const list = await loadAppointments(supabase, tz, range.start, range.end);
+  const [list, sales] = await Promise.all([
+    loadAppointments(supabase, tz, range.start, range.end),
+    loadSales(supabase, tz, range.start, range.end),
+  ]);
+  const br = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`;
+  const money = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
   const rows = [
-    ["Data", "Hora", "Cliente", "Telefone", "Serviço", "Barbeiro", "Status", "Valor (R$)"],
+    ["Data", "Hora", "Cliente", "Telefone", "Serviço ou produto", "Barbeiro", "Status", "Pagamento", "Valor (R$)"],
     ...list.map((a) => {
       const d = new Date(a.starts_at);
       const ymd = ymdInTz(d, tz);
       return [
-        `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`,
+        br(ymd),
         formatTime(d, tz),
         a.client_name,
         a.client_phone ?? "",
         (a.services_label ?? a.services?.name) ?? "",
         a.barbers?.name ?? "",
         STATUS[a.status] ?? a.status,
-        (a.price_cents / 100).toFixed(2).replace(".", ","),
+        a.status === "completed" ? paymentLabel(a.payment_method) : "",
+        money(a.price_cents),
+      ];
+    }),
+    ...sales.map((o) => {
+      const d = new Date(o.picked_up_at!);
+      return [
+        br(ymdInTz(d, tz)),
+        formatTime(d, tz),
+        o.customer_name,
+        o.customer_phone ?? "",
+        o.order_items.map((it) => `${it.qty}x ${it.product_name}`).join(", "),
+        "",
+        `Pedido #${o.number} retirado`,
+        paymentLabel(o.payment_method),
+        money(o.total_cents),
       ];
     }),
   ];

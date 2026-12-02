@@ -3,7 +3,7 @@ import { Modal } from "@/components/modal";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, StatusPill } from "@/components/ui";
 import { getShop, requireStaff } from "@/lib/auth";
-import { formatPhone, formatPrice } from "@/lib/format";
+import { formatPhone, formatPrice, PAYMENT_METHODS, paymentLabel } from "@/lib/format";
 import { barberSlots } from "@/lib/slots";
 import {
   addDays,
@@ -15,7 +15,7 @@ import {
   ymdInTz,
   zonedToUtc,
 } from "@/lib/time";
-import { createWalkIn, setAppointmentStatus } from "./actions";
+import { createWalkIn, rescheduleAppointment, setAppointmentStatus } from "./actions";
 import { AgendaHeader, ReminderLink, reminderText, WeekView } from "./agenda-parts";
 import { clientLabel, DayGrid, DayList } from "./agenda-day";
 
@@ -63,7 +63,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
       supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
       supabase
         .from("appointments")
-        .select("id, starts_at, ends_at, status, client_name, client_phone, client_id, notes, price_cents, barber_id, services_label, services(name)")
+        .select("id, starts_at, ends_at, status, client_name, client_phone, client_id, notes, price_cents, payment_method, barber_id, services_label, services(name)")
         .gte("starts_at", from)
         .lt("starts_at", to)
         .order("starts_at"),
@@ -107,6 +107,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
   const dayEnd = Math.ceil(Math.max(ends.length ? Math.max(...ends) : 19 * 60, ...apptMins.map((m) => m + 30)) / 60) * 60;
 
   const selected = list.find((a) => a.id === selId) ?? null;
+  const moving = one("remarcar") === "1" && selected?.status === "scheduled";
   const selBarber = barbers.find((b) => b.id === selected?.barber_id);
   let visits = 0;
   if (selected?.client_id) {
@@ -215,7 +216,56 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
             </form>
           </Modal>
         )}
-        {!showNew && selected && (
+        {!showNew && selected && moving && (
+          <Modal
+            title="REMARCAR"
+            eyebrow={clientLabel(selected).toUpperCase()}
+            closeHref={`${here}&sel=${selected.id}`}
+            error={err}
+          >
+            <p className="m-0 text-sm text-muted">
+              Hoje: {minutesToTime(minutesInTz(new Date(selected.starts_at), tz))} com {selBarber?.name ?? ""}.{" "}
+              {selected.client_id ? "O cliente recebe um aviso no app com o novo horário." : "Avise o cliente pelo WhatsApp depois."}
+            </p>
+            <form action={rescheduleAppointment} className="flex flex-col gap-3">
+              <input type="hidden" name="id" value={selected.id} />
+              <input type="hidden" name="return" value={here} />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Dia">
+                  <input name="date" type="date" required defaultValue={ymd} className="field" />
+                </Field>
+                <Field label="Horário">
+                  <input
+                    name="time"
+                    type="time"
+                    required
+                    step={300}
+                    defaultValue={minutesToTime(minutesInTz(new Date(selected.starts_at), tz))}
+                    className="field"
+                  />
+                </Field>
+              </div>
+              {profile.role === "admin" && (
+                <Field label="Barbeiro">
+                  <select name="barber_id" defaultValue={selected.barber_id} className="field">
+                    {barbers.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <SubmitButton className="btn-primary-sm mt-1" pendingText="Remarcando...">
+                Salvar novo horário
+              </SubmitButton>
+              <Link href={`${here}&sel=${selected.id}`} scroll={false} className="btn-ghost">
+                Voltar
+              </Link>
+            </form>
+          </Modal>
+        )}
+        {!showNew && selected && !moving && (
           <Modal
             title={clientLabel(selected).toUpperCase()}
             eyebrow={<StatusPill status={selected.status} />}
@@ -241,6 +291,14 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                 <dt className="text-sm text-muted">Valor</dt>
                 <dd className="m-0 text-base font-bold text-brand">{formatPrice(selected.price_cents)}</dd>
               </div>
+              {selected.status === "completed" && (
+                <div className="flex justify-between border-t border-line py-3">
+                  <dt className="text-sm text-muted">Pagamento</dt>
+                  <dd className={`m-0 text-sm font-semibold ${selected.payment_method ? "" : "text-bad"}`}>
+                    {paymentLabel(selected.payment_method)}
+                  </dd>
+                </div>
+              )}
             </dl>
             {selected.notes && (
               <div className="rounded-xl bg-ink p-3 text-[13px] leading-normal text-[#CFC7B8]">“{selected.notes}”</div>
@@ -260,9 +318,20 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
             <div className="flex flex-col gap-2">
               {selected.status === "scheduled" ? (
                 <>
-                  <StatusButton id={selected.id} status="completed" ret={here} className="btn-primary-sm">
-                    Marcar como atendido
-                  </StatusButton>
+                  <PaymentForm
+                    id={selected.id}
+                    ret={here}
+                    priceCents={selected.price_cents}
+                    method={null}
+                    label="Marcar como atendido"
+                  />
+                  <Link
+                    href={`${here}&sel=${selected.id}&remarcar=1`}
+                    scroll={false}
+                    className="btn-ghost"
+                  >
+                    Remarcar
+                  </Link>
                   <div className="flex gap-2">
                     <StatusButton id={selected.id} status="no_show" ret={here} className="btn-ghost flex-1">
                       Faltou
@@ -279,9 +348,27 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                   </div>
                 </>
               ) : (
-                <StatusButton id={selected.id} status="scheduled" ret={here} className="btn-ghost">
-                  Voltar para confirmado
-                </StatusButton>
+                <>
+                  {selected.status === "completed" && (
+                    <details className="group rounded-xl border border-line px-3.5 py-2.5" open={!selected.payment_method}>
+                      <summary className="cursor-pointer text-sm font-semibold text-brand">
+                        {selected.payment_method ? "Corrigir pagamento" : "Informar forma de pagamento"}
+                      </summary>
+                      <div className="mt-3">
+                        <PaymentForm
+                          id={selected.id}
+                          ret={here}
+                          priceCents={selected.price_cents}
+                          method={selected.payment_method}
+                          label="Salvar pagamento"
+                        />
+                      </div>
+                    </details>
+                  )}
+                  <StatusButton id={selected.id} status="scheduled" ret={here} className="btn-ghost">
+                    Voltar para confirmado
+                  </StatusButton>
+                </>
               )}
             </div>
           </Modal>
@@ -324,6 +411,52 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="text-[13px] font-semibold text-muted">{label}</span>
       {children}
     </label>
+  );
+}
+
+function PaymentForm({
+  id,
+  ret,
+  priceCents,
+  method,
+  label,
+}: {
+  id: string;
+  ret: string;
+  priceCents: number;
+  method: string | null;
+  label: string;
+}) {
+  return (
+    <form action={setAppointmentStatus} className="flex flex-col gap-3">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value="completed" />
+      <input type="hidden" name="return" value={ret} />
+      <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+        <legend className="mb-1.5 text-[13px] font-semibold text-muted">Como o cliente pagou?</legend>
+        <div className="grid grid-cols-4 gap-1.5">
+          {PAYMENT_METHODS.map(([key, name]) => (
+            <label
+              key={key}
+              className="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-line text-[13px] font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-ink"
+            >
+              <input type="radio" name="payment_method" value={key} required defaultChecked={method === key} className="sr-only" />
+              {name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-semibold text-muted">Valor cobrado (R$)</span>
+        <input
+          name="price"
+          inputMode="decimal"
+          defaultValue={(priceCents / 100).toFixed(2).replace(".", ",")}
+          className="field h-10 w-28 py-0 text-right"
+        />
+      </label>
+      <SubmitButton className="btn-primary-sm w-full">{label}</SubmitButton>
+    </form>
   );
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/ui";
 import { AdminNav } from "./nav";
-import { AdminUser } from "./user";
+import { AdminNavForRole, AdminUser } from "./user";
 import { PageSkeleton } from "@/components/skeleton";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -18,7 +18,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             Ver app
           </Link>
         </div>
-        <AdminNav />
+        <Suspense fallback={<AdminNav admin />}>
+          <AdminNavForRole />
+        </Suspense>
         <div className="mt-auto hidden flex-col gap-3 lg:flex">
           <Link href="/" className="text-[13px] font-semibold text-brand">
             Ver app do cliente
