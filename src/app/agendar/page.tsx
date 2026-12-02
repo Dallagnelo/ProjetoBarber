@@ -25,7 +25,7 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
   const qs = new URLSearchParams(
     Object.entries(params).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
   ).toString();
-  const [{ supabase, userId }, shop] = await Promise.all([requireUser(`/agendar${qs ? `?${qs}` : ""}`), getShop()]);
+  const [{ supabase, userId, profile }, shop] = await Promise.all([requireUser(`/agendar${qs ? `?${qs}` : ""}`), getShop()]);
 
   const today = ymdInTz(new Date(), shop.timezone);
   const [
@@ -69,6 +69,8 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
   return (
     <BookingWizard
       services={services ?? []}
+      coverUrl={(services ?? []).find((s) => s.photo_url)?.photo_url ?? null}
+      userName={profile?.full_name?.split(" ")[0] ?? null}
       barbers={barbers ?? []}
       links={links ?? []}
       hours={hours ?? []}
