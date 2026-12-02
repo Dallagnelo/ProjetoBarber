@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Alert, Avatar, ServiceThumb, Ticket } from "@/components/ui";
-import { BackIcon, CheckIcon, ClockIcon } from "@/components/icons";
+import { BackIcon, CheckIcon, ClockIcon, StarIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { barberSlots, worksOn, type Busy, type WorkingRange } from "@/lib/slots";
@@ -259,7 +259,7 @@ export function BookingWizard(props: {
       {/* 1. Servico */}
       <Section n={1} title="Serviços" done={!!service && !showServices} id="sec-servico">
         {showServices ? (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-2">
             {services.length === 0 && <p className="text-muted">Nenhum serviço disponível no momento.</p>}
             {services.length > 1 && <p className="-mt-1 mb-1 text-[13px] text-muted">Escolha um ou mais. O tempo e o valor somam sozinhos.</p>}
             {services.map((s) => {
@@ -270,23 +270,22 @@ export function BookingWizard(props: {
                   type="button"
                   aria-pressed={sel}
                   onClick={() => toggleService(s.id)}
-                  className="group flex items-center gap-3.5 border-b border-line py-3.5 text-left"
+                  className={`flex items-center gap-3.5 rounded-3xl bg-card p-2.5 pr-4 text-left ring-inset transition-shadow ${
+                    sel ? "ring-2 ring-brand" : ""
+                  }`}
                 >
                   <Picked sel={sel}>
-                    <ServiceThumb src={s.photo_url} size={56} className={sel ? "ring-2 ring-brand" : ""} />
+                    <ServiceThumb src={s.photo_url} size={64} className="!rounded-2xl" />
                   </Picked>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex items-baseline gap-2">
-                      <b className="text-[17px]">{s.name}</b>
-                      <span className="leader" aria-hidden />
-                      <span className={`font-display whitespace-nowrap text-2xl leading-none ${sel ? "text-brand" : ""}`}>
-                        {formatPrice(s.price_cents)}
-                      </span>
-                    </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <b className="text-[16px]">{s.name}</b>
                     <span className="text-[13px] text-muted">
                       <span className="whitespace-nowrap">{formatDuration(s.duration_minutes)}</span>
                       {s.description ? ` · ${s.description}` : ""}
                     </span>
+                  </span>
+                  <span className={`whitespace-nowrap text-[16px] font-bold ${sel ? "text-brand" : ""}`}>
+                    {formatPrice(s.price_cents)}
                   </span>
                 </button>
               );
@@ -308,49 +307,65 @@ export function BookingWizard(props: {
         {!service ? (
           <Locked text="Escolha o serviço primeiro." />
         ) : showBarbers ? (
-          <div className="flex flex-col">
-            {eligibleBarbers.length > 1 && (
-              <button
-                type="button"
-                aria-pressed={barberId === ANY}
-                onClick={() => pickBarber(ANY)}
-                className="flex items-center gap-3.5 border-b border-line py-3.5 text-left"
-              >
-                <Picked sel={barberId === ANY} round>
-                  <span
-                    className={`flex h-14 w-14 items-center justify-center rounded-full bg-card-2 text-brass ${barberId === ANY ? "ring-2 ring-brand" : ""}`}
-                  >
-                    <ClockIcon size={24} />
-                  </span>
-                </Picked>
-                <span className="flex flex-1 flex-col gap-1">
-                  <b className="text-[17px]">Qualquer barbeiro</b>
-                  <span className="text-[13px] text-muted">Mostra todos os horários livres</span>
-                </span>
-              </button>
-            )}
-            {eligibleBarbers.length === 0 && <p className="text-muted">Nenhum barbeiro disponível para esse serviço.</p>}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {eligibleBarbers.length === 0 && <p className="col-span-full text-muted">Nenhum barbeiro disponível para esse serviço.</p>}
             {eligibleBarbers.map((b) => {
               const sel = b.id === barberId;
+              const r = ratingOf(b.id);
               return (
                 <button
                   key={b.id}
                   type="button"
                   aria-pressed={sel}
                   onClick={() => pickBarber(b.id)}
-                  className="flex items-center gap-3.5 border-b border-line py-3.5 text-left"
+                  className={`relative aspect-[3/4] overflow-hidden rounded-3xl bg-card text-left ${sel ? "ring-[3px] ring-brand" : ""}`}
                 >
-                  <Picked sel={sel} round>
-                    <Avatar name={b.name} size={56} active={sel} src={b.photo_url} />
-                  </Picked>
-                  <span className="flex flex-1 flex-col gap-1">
-                    <b className="text-[17px]">{b.name}</b>
-                    <Stars rating={ratingOf(b.id)} />
-                    {b.bio && <span className="text-[13px] text-muted">{b.bio}</span>}
+                  {b.photo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={b.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <Avatar name={b.name} size={72} />
+                    </span>
+                  )}
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+                  {r && r.total > 0 && (
+                    <span className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-bold backdrop-blur">
+                      <StarIcon size={11} className="fill-brand text-brand" />
+                      {Number(r.average).toFixed(1).replace(".", ",")}
+                    </span>
+                  )}
+                  {sel && (
+                    <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-ink">
+                      <CheckIcon size={15} />
+                    </span>
+                  )}
+                  <span className="absolute inset-x-3 bottom-3 flex flex-col">
+                    <b className="truncate text-[16px] leading-tight">{b.name}</b>
+                    {b.bio && <span className="line-clamp-2 text-[12px] text-white/70">{b.bio}</span>}
                   </span>
                 </button>
               );
             })}
+            {eligibleBarbers.length > 1 && (
+              <button
+                type="button"
+                aria-pressed={barberId === ANY}
+                onClick={() => pickBarber(ANY)}
+                className={`col-span-full flex items-center gap-3.5 rounded-3xl bg-card p-3 text-left ${
+                  barberId === ANY ? "ring-2 ring-inset ring-brand" : ""
+                }`}
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-card-2 text-brand">
+                  <ClockIcon size={22} />
+                </span>
+                <span className="flex flex-1 flex-col">
+                  <b className="text-[15px]">Qualquer barbeiro</b>
+                  <span className="text-[13px] text-muted">Mostra todos os horários livres</span>
+                </span>
+                {barberId === ANY && <CheckIcon size={18} className="text-brand" />}
+              </button>
+            )}
           </div>
         ) : (
           <Chosen
@@ -368,7 +383,7 @@ export function BookingWizard(props: {
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <b className="font-display text-[22px] capitalize leading-none text-brass">{ymd ? monthLong(ymd) : ""}</b>
+              <b className="text-[17px] font-bold capitalize leading-none">{ymd ? monthLong(ymd) : ""}</b>
               <span className="text-[13px] text-muted">{formatDuration(service.duration_minutes)}</span>
             </div>
             {openDays.length === 0 ? (
@@ -388,7 +403,7 @@ export function BookingWizard(props: {
                         setYmd(d);
                         setSlot(null);
                       }}
-                      className={`flex h-[76px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] ${
+                      className={`flex h-[76px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl ${
                         sel ? "bg-brand text-ink" : open ? "bg-card hover:bg-card-2" : "text-faint"
                       }`}
                     >
@@ -413,7 +428,7 @@ export function BookingWizard(props: {
                     ) : (
                       <button
                         type="button"
-                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-brass-dim px-4 py-3 text-left"
+                        className="flex flex-col items-start gap-0.5 rounded-2xl border border-dashed border-line-2 px-4 py-3 text-left"
                         disabled={pending}
                         onClick={enterWaitlist}
                       >
@@ -454,9 +469,9 @@ export function BookingWizard(props: {
                 <Avatar name={chosenBarber.name} size={24} src={chosenBarber.photo_url} />
                 com <b className="font-semibold text-bone">{chosenBarber.name}</b>
               </span>
-              <div className="mt-3 flex items-baseline justify-between border-t border-dotted border-brass-dim pt-2.5 text-[13px] text-muted">
+              <div className="mt-3 flex items-baseline justify-between border-t border-line-2 pt-2.5 text-[13px] text-muted">
                 <span>{formatDuration(service.duration_minutes)} · pagar na barbearia</span>
-                <span className="font-display text-[24px] text-bone">{formatPrice(service.price_cents)}</span>
+                <span className="text-[18px] font-bold text-bone">{formatPrice(service.price_cents)}</span>
               </div>
             </Ticket>
             <div className="flex flex-col gap-2">
@@ -482,17 +497,17 @@ export function BookingWizard(props: {
       <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
         {showServices && service ? (
           // servicos escolhidos: o botao de baixo leva para o barbeiro
-          <div className="flex h-[62px] items-center gap-3 rounded-[18px] bg-brand pl-5 pr-2 text-ink">
+          <div className="flex h-[62px] items-center gap-3 rounded-full bg-brand pl-5 pr-2 text-ink">
             <span className="flex flex-col leading-tight">
               <small className="text-xs font-semibold text-ink/70">
                 {serviceIds.length} {serviceIds.length === 1 ? "serviço" : "serviços"} · {formatDuration(service.duration_minutes)}
               </small>
-              <b className="font-display text-[28px] font-normal leading-none">{formatPrice(service.price_cents)}</b>
+              <b className="text-[20px] font-extrabold leading-none">{formatPrice(service.price_cents)}</b>
             </span>
             <button
               type="button"
               onClick={doneServices}
-              className="ml-auto flex h-[46px] items-center rounded-[13px] bg-ink px-5 text-[15px] font-extrabold text-brand"
+              className="ml-auto flex h-[46px] items-center rounded-full bg-ink px-5 text-[15px] font-extrabold text-brand"
             >
               {barberId ? "Continuar" : "Escolher barbeiro"}
             </button>
@@ -535,7 +550,7 @@ function Section({
       <h2 id={`${id}-t`} className="m-0 flex items-baseline justify-between gap-3">
         <span className="section-title">{title}</span>
         {done ? (
-          <span className="flex items-center gap-1 text-[13px] font-semibold text-brass">
+          <span className="flex items-center gap-1 text-[13px] font-semibold text-ok">
             <CheckIcon size={14} /> Feito
           </span>
         ) : (
@@ -549,7 +564,7 @@ function Section({
 
 function Chosen({ title, detail, onChange }: { title: string; detail: string; onChange: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
+    <div className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5">
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate text-[15px]">{title}</b>
         <span className="text-[13px] text-muted">{detail}</span>

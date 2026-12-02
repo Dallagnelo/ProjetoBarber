@@ -161,9 +161,9 @@ async function Content({
                 <span className="mt-1 block text-[13px] text-muted">
                   com <b className="font-semibold text-bone">{a.barbers?.name}</b>
                 </span>
-                <div className="mt-3 flex items-baseline justify-between border-t border-dotted border-brass-dim pt-2.5 text-[13px] text-muted">
+                <div className="mt-3 flex items-baseline justify-between border-t border-line-2 pt-2.5 text-[13px] text-muted">
                   <span>{tab === "proximos" ? "Pagar na barbearia" : "Total"}</span>
-                  <span className="font-display text-[22px] text-bone">{formatPrice(a.price_cents)}</span>
+                  <span className="text-[17px] font-bold text-bone">{formatPrice(a.price_cents)}</span>
                 </div>
                 {tab === "historico" &&
                   a.status === "completed" &&

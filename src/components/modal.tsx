@@ -50,7 +50,7 @@ export function Modal({
             ) : (
               eyebrow && <div className="self-start">{eyebrow}</div>
             )}
-            <h2 id="modal-title" className="font-display m-0 text-[32px] leading-none">
+            <h2 id="modal-title" className="m-0 text-[24px] font-bold leading-tight tracking-[-0.01em]">
               {title}
             </h2>
           </div>

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Agende seu horário na Baltazar Barber Studio",
     start_url: "/",
     display: "standalone",
-    background_color: "#0E0E0E",
-    theme_color: "#0E0E0E",
+    background_color: "#000000",
+    theme_color: "#000000",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
