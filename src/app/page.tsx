@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui";
 import { BottomNav, MobileShell, NotificationBell } from "@/components/shell";
-import { ChatIcon, MapPinIcon, NextIcon, ScissorsIcon, StarIcon } from "@/components/icons";
+import { ChatIcon, MapPinIcon, NextIcon, ScissorsIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { PushBanner } from "@/components/push";
 import { PageSkeleton } from "@/components/skeleton";
 import { firstName, formatDuration, formatPrice } from "@/lib/format";
 import { formatTime } from "@/lib/time";
-import { dayLabel, loadHome, rating1 } from "./_inicio/data";
+import { dayLabel, loadHome } from "./_inicio/data";
 
 // Início "Premium escuro com fotos": foto grande na capa, barbeiros em cartões altos com foto,
 // serviços em lista com miniatura.
@@ -78,13 +78,6 @@ async function Content() {
               <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-semibold backdrop-blur">
                 <span className={`h-2 w-2 rounded-full ${d.status.open ? "bg-ok" : "bg-muted"}`} />
                 {d.status.label}
-              </span>
-            )}
-            {d.totalReviews > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur">
-                <StarIcon size={13} className="fill-brand text-brand" />
-                <b>{rating1(d.avg)}</b>
-                <span className="text-white/60">({d.totalReviews})</span>
               </span>
             )}
           </div>
@@ -163,12 +156,6 @@ async function Content() {
                     </span>
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-                  {b.rating && (
-                    <span className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-bold backdrop-blur">
-                      <StarIcon size={11} className="fill-brand text-brand" />
-                      {rating1(Number(b.rating.average))}
-                    </span>
-                  )}
                   <span className="absolute inset-x-3 bottom-3 flex flex-col">
                     <span className="truncate text-[17px] font-bold leading-tight">{firstName(b.name)}</span>
                     <span className="text-xs font-semibold text-brand">Agendar</span>

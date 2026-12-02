@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Alert, Avatar, ServiceThumb, Ticket } from "@/components/ui";
-import { BackIcon, CheckIcon, ClockIcon, StarIcon } from "@/components/icons";
+import { BackIcon, CheckIcon, ClockIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { barberSlots, worksOn, type Busy, type WorkingRange } from "@/lib/slots";
@@ -30,7 +30,6 @@ type Service = {
   photo_url?: string | null;
 };
 type Barber = { id: string; name: string; bio: string | null; photo_url?: string | null };
-type Rating = { barber_id: string; average: number; total: number };
 type Link_ = { barber_id: string; service_id: string };
 
 const ANY = "any";
@@ -48,7 +47,6 @@ export function BookingWizard(props: {
   initialBarberId: string | null;
   initialYmd: string | null;
   rescheduleId: string | null;
-  ratings: Rating[];
   blocked: { noShows: number; whatsapp: string | null } | null;
   waitlistDays: string[];
 }) {
@@ -91,7 +89,6 @@ export function BookingWizard(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [barbers, links, serviceKey],
   );
-  const ratingOf = (id: string) => props.ratings.find((r) => r.barber_id === id) ?? null;
 
   const candidateIds = useMemo(
     () => (barberId && barberId !== ANY ? [barberId] : eligibleBarbers.map((b) => b.id)),
@@ -311,7 +308,6 @@ export function BookingWizard(props: {
             {eligibleBarbers.length === 0 && <p className="col-span-full text-muted">Nenhum barbeiro disponível para esse serviço.</p>}
             {eligibleBarbers.map((b) => {
               const sel = b.id === barberId;
-              const r = ratingOf(b.id);
               return (
                 <button
                   key={b.id}
@@ -329,12 +325,6 @@ export function BookingWizard(props: {
                     </span>
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-                  {r && r.total > 0 && (
-                    <span className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-bold backdrop-blur">
-                      <StarIcon size={11} className="fill-brand text-brand" />
-                      {Number(r.average).toFixed(1).replace(".", ",")}
-                    </span>
-                  )}
                   {sel && (
                     <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-ink">
                       <CheckIcon size={15} />
@@ -661,16 +651,4 @@ function SlotGroups({
 
 function weekdayLong(ymd: string) {
   return WEEKDAY_LONG[weekday(ymd)];
-}
-
-export function Stars({ rating }: { rating: Rating | null }) {
-  if (!rating || !rating.total) return null;
-  return (
-    <span className="flex items-center gap-1 text-[13px] font-semibold text-brand">
-      ★ {Number(rating.average).toFixed(1).replace(".", ",")}
-      <span className="font-normal text-muted">
-        ({rating.total} {rating.total === 1 ? "avaliação" : "avaliações"})
-      </span>
-    </span>
-  );
 }
