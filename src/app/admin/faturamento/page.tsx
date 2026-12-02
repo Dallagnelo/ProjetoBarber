@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getShop, requireAdmin } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { ymdInTz } from "@/lib/time";
-import { buckets, loadAppointments, periodRange, previousRange, ymdOf, type Period } from "./data";
+import { buckets, loadAppointments, loadSales, periodRange, previousRange, ymdOf, type Period } from "./data";
 
 export default async function FaturamentoPage({ searchParams }: PageProps<"/admin/faturamento">) {
   const params = await searchParams;
@@ -13,27 +13,40 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
   const range = periodRange(period, today);
   const prev = previousRange(period, range.start);
 
-  const [list, prevList] = await Promise.all([
+  const [list, prevList, sales, prevSales] = await Promise.all([
     loadAppointments(supabase, tz, range.start, range.end),
     loadAppointments(supabase, tz, prev.start, prev.end),
+    loadSales(supabase, tz, range.start, range.end),
+    loadSales(supabase, tz, prev.start, prev.end),
   ]);
 
   const done = list.filter((a) => a.status === "completed");
-  const revenue = done.reduce((s, a) => s + a.price_cents, 0);
-  const prevRevenue = prevList.filter((a) => a.status === "completed").reduce((s, a) => s + a.price_cents, 0);
+  const serviceRevenue = done.reduce((s, a) => s + a.price_cents, 0);
+  const productRevenue = sales.reduce((s, o) => s + o.total_cents, 0);
+  const revenue = serviceRevenue + productRevenue;
+  const prevRevenue =
+    prevList.filter((a) => a.status === "completed").reduce((s, a) => s + a.price_cents, 0) +
+    prevSales.reduce((s, o) => s + o.total_cents, 0);
   const expected = list.filter((a) => a.status === "scheduled").reduce((s, a) => s + a.price_cents, 0);
   const lost = list.filter((a) => a.status === "cancelled" || a.status === "no_show").length;
-  const ticket = done.length ? Math.round(revenue / done.length) : 0;
+  const ticket = done.length ? Math.round(serviceRevenue / done.length) : 0;
   const change = prevRevenue ? Math.round(((revenue - prevRevenue) / prevRevenue) * 100) : null;
 
   const chart = buckets(period, range.start, range.end).map((b) => ({
     ...b,
-    value: done
-      .filter((a) => {
-        const d = ymdOf(a.starts_at, tz);
-        return d >= b.from && d < b.to;
-      })
-      .reduce((s, a) => s + a.price_cents, 0),
+    value:
+      done
+        .filter((a) => {
+          const d = ymdOf(a.starts_at, tz);
+          return d >= b.from && d < b.to;
+        })
+        .reduce((s, a) => s + a.price_cents, 0) +
+      sales
+        .filter((o) => {
+          const d = ymdOf(o.picked_up_at!, tz);
+          return d >= b.from && d < b.to;
+        })
+        .reduce((s, o) => s + o.total_cents, 0),
   }));
   const maxBar = Math.max(1, ...chart.map((c) => c.value));
 
@@ -56,6 +69,17 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
       acc[k].total += a.price_cents;
       return acc;
     }, {}),
+  ).sort((x, y) => y.total - x.total);
+
+  const byProduct = Object.values(
+    sales
+      .flatMap((o) => o.order_items)
+      .reduce<Record<string, { name: string; qty: number; total: number }>>((acc, it) => {
+        acc[it.product_name] ??= { name: it.product_name, qty: 0, total: 0 };
+        acc[it.product_name].qty += it.qty;
+        acc[it.product_name].total += it.qty * it.unit_price_cents;
+        return acc;
+      }, {}),
   ).sort((x, y) => y.total - x.total);
 
   const prevLabel = period === "semana" ? "a semana passada" : period === "ano" ? "o ano passado" : "o mês passado";
@@ -89,6 +113,9 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
               </Link>
             ))}
           </div>
+          <Link href="/admin/faturamento/caixa" className="btn-primary-sm">
+            Caixa do dia
+          </Link>
           <a href={`/admin/faturamento/csv?periodo=${period}`} className="btn-ghost">
             Exportar planilha
           </a>
@@ -100,6 +127,9 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
           <span className="eyebrow">RECEITA {period === "semana" ? "DA SEMANA" : period === "ano" ? "DO ANO" : "DO MÊS"}</span>
           <span className="font-display text-[40px] leading-none">{formatPrice(revenue)}</span>
           <span className="text-xs font-semibold">
+            Serviços {formatPrice(serviceRevenue)} · Produtos {formatPrice(productRevenue)}
+          </span>
+          <span className="text-xs font-semibold opacity-75">
             {change === null ? "Sem dados do período anterior" : `${change >= 0 ? "+" : ""}${change}% sobre ${prevLabel}`}
           </span>
         </div>
@@ -119,7 +149,7 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
             <b className="text-[15px]">
               Receita por {period === "semana" ? "dia" : period === "ano" ? "mês" : "semana"}
             </b>
-            <span className="text-xs text-muted">atendimentos concluídos</span>
+            <span className="text-xs text-muted">atendimentos e produtos</span>
           </div>
           <div
             role="img"
@@ -199,8 +229,43 @@ export default async function FaturamentoPage({ searchParams }: PageProps<"/admi
           </table>
         </div>
       </section>
+      <section className="card flex flex-col gap-3 rounded-[20px] p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <b className="text-[15px]">Produtos vendidos</b>
+          <span className="text-xs text-muted">
+            {sales.length} {sales.length === 1 ? "pedido entregue" : "pedidos entregues"}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="py-2 font-semibold">Produto</th>
+                <th className="py-2 text-right font-semibold">Unidades</th>
+                <th className="py-2 text-right font-semibold">Receita</th>
+              </tr>
+            </thead>
+            <tbody>
+              {byProduct.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="py-3 text-muted">
+                    Nenhum produto entregue neste período.
+                  </td>
+                </tr>
+              )}
+              {byProduct.map((p) => (
+                <tr key={p.name} className="border-t border-line">
+                  <td className="py-3 font-semibold">{p.name}</td>
+                  <td className="py-3 text-right">{p.qty}</td>
+                  <td className="py-3 text-right font-bold text-brand">{formatPrice(p.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <p className="text-xs text-muted">
-        A receita conta só os horários marcados como atendidos na agenda.
+        A receita soma os horários marcados como atendidos na agenda e os pedidos de produtos já retirados pelo cliente.
       </p>
     </main>
   );

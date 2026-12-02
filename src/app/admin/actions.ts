@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { clearSavedScreens } from "@/lib/fresh";
 import { getShop, requireAdmin, requireStaff } from "@/lib/auth";
-import { formatPrice as formatPriceBRL, parsePriceToCents } from "@/lib/format";
+import { formatPrice as formatPriceBRL, isPaymentMethod, parsePriceToCents } from "@/lib/format";
 import { isYmd, timeToMinutes, zonedToUtc } from "@/lib/time";
-import type { Enums } from "@/lib/supabase/database.types";
+import type { Enums, TablesUpdate } from "@/lib/supabase/database.types";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -27,9 +27,53 @@ export async function setAppointmentStatus(formData: FormData) {
   const status = str(formData, "status") as Enums<"appointment_status">;
   const ret = safePath(str(formData, "return"), "/admin");
   if (!["scheduled", "completed", "cancelled", "no_show"].includes(status)) back(ret, { erro: "Status inválido" });
-  const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
+
+  const patch: TablesUpdate<"appointments"> = { status };
+  if (status === "completed") {
+    // forma de pagamento e valor cobrado (pode ter desconto ou acréscimo)
+    const method = str(formData, "payment_method");
+    if (method && !isPaymentMethod(method)) back(ret, { erro: "Forma de pagamento inválida." });
+    if (formData.has("payment_method")) patch.payment_method = method ? (method as Enums<"payment_method">) : null;
+    const price = str(formData, "price");
+    if (price) {
+      const cents = parsePriceToCents(price);
+      if (!Number.isFinite(cents) || cents < 0 || cents > 10_000_00) back(ret, { erro: "Valor cobrado inválido." });
+      patch.price_cents = cents;
+    }
+  } else {
+    patch.payment_method = null;
+  }
+  const { error } = await supabase.from("appointments").update(patch).eq("id", id);
   if (error) back(ret, { erro: error.code === "23P01" ? "Já existe outro horário nesse intervalo." : "Não foi possível salvar." });
-  back(ret, { ok: "Agendamento atualizado." });
+  back(ret, { ok: status === "completed" ? "Atendimento registrado no caixa." : "Agendamento atualizado." });
+}
+
+export async function rescheduleAppointment(formData: FormData) {
+  const [{ supabase, profile }, shop] = await Promise.all([requireStaff(), getShop()]);
+  const id = str(formData, "id");
+  const ymd = str(formData, "date");
+  const time = str(formData, "time");
+  const from = safePath(str(formData, "return"), "/admin");
+  const reopen = `${from}${from.includes("?") ? "&" : "?"}sel=${encodeURIComponent(id)}&remarcar=1`;
+  if (!isYmd(ymd) || !/^\d{2}:\d{2}$/.test(time)) back(reopen, { erro: "Data ou horário inválido." });
+
+  const { data: appt } = await supabase.from("appointments").select("status, barber_id").eq("id", id).maybeSingle();
+  if (!appt) back(from, { erro: "Agendamento não encontrado." });
+  if (appt.status !== "scheduled") back(reopen, { erro: "Só dá para remarcar horário que ainda não aconteceu." });
+
+  const start = zonedToUtc(ymd, timeToMinutes(time), shop.timezone);
+  // barbeiro só move na própria agenda; o admin pode trocar de barbeiro
+  const barberId = profile.role === "admin" ? str(formData, "barber_id") || appt.barber_id : appt.barber_id;
+  const { error } = await supabase
+    .from("appointments")
+    .update({ starts_at: start.toISOString(), barber_id: barberId })
+    .eq("id", id);
+  if (error) {
+    back(reopen, {
+      erro: error.code === "23P01" ? "Esse barbeiro já tem cliente nesse horário." : "Não foi possível remarcar.",
+    });
+  }
+  back(`/admin?data=${ymd}&sel=${encodeURIComponent(id)}`, { ok: "Horário remarcado. O cliente recebe o aviso no app." });
 }
 
 export async function createWalkIn(formData: FormData) {
@@ -588,7 +632,8 @@ export async function createOrder(formData: FormData) {
   const client = match?.length === 1 ? match[0] : null;
 
   const pickedUp = formData.get("picked_up") === "on";
-  const { error } = await supabase.rpc("create_order", {
+  const method = str(formData, "payment_method");
+  const { data: orderId, error } = await supabase.rpc("create_order", {
     p_customer_name: name,
     p_items: items,
     p_client: client?.id,
@@ -603,6 +648,10 @@ export async function createOrder(formData: FormData) {
         : "Não foi possível registrar o pedido.";
     back(reopen, { erro: msg });
   }
+  if (orderId && isPaymentMethod(method)) {
+    const { error: payError } = await supabase.rpc("set_order_payment", { p_order: orderId, p_method: method });
+    if (payError) back("/admin/pedidos", { erro: "Pedido registrado, mas a forma de pagamento não foi salva." });
+  }
   back(pickedUp ? "/admin/pedidos?aba=retirados" : "/admin/pedidos", {
     ok: pickedUp ? "Venda registrada e estoque atualizado." : "Pedido registrado. Os produtos ficaram reservados.",
   });
@@ -615,6 +664,11 @@ export async function setOrderStatus(formData: FormData) {
   if (!["reservado", "retirado", "cancelado"].includes(status)) back(ret, { erro: "Situação inválida." });
   const { error } = await supabase.rpc("set_order_status", { p_order: str(formData, "id"), p_status: status });
   if (error) back(ret, { erro: "Não foi possível atualizar o pedido." });
+  const method = str(formData, "payment_method");
+  if (status === "retirado" && isPaymentMethod(method)) {
+    const { error: payError } = await supabase.rpc("set_order_payment", { p_order: str(formData, "id"), p_method: method });
+    if (payError) back(ret, { erro: "Pedido marcado como retirado, mas a forma de pagamento não foi salva." });
+  }
   back(ret, {
     ok:
       status === "retirado"

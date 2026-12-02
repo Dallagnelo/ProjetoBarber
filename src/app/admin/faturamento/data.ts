@@ -38,7 +38,7 @@ export async function loadAppointments(
 ) {
   const { data } = await supabase
     .from("appointments")
-    .select("id, starts_at, status, price_cents, client_name, client_phone, barber_id, service_id, services_label, services(name), barbers(name)")
+    .select("id, starts_at, status, price_cents, client_name, client_phone, barber_id, service_id, services_label, payment_method, services(name), barbers(name)")
     .gte("starts_at", zonedToUtc(start, 0, tz).toISOString())
     .lt("starts_at", zonedToUtc(end, 0, tz).toISOString())
     .order("starts_at")
@@ -70,4 +70,22 @@ export function buckets(period: Period, start: string, end: string) {
 
 export function ymdOf(iso: string, tz: string) {
   return ymdInTz(new Date(iso), tz);
+}
+
+/** Vendas de produtos entregues (pedido retirado) no período, pela data da retirada */
+export async function loadSales(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tz: string,
+  start: string,
+  end: string,
+) {
+  const { data } = await supabase
+    .from("orders")
+    .select("id, number, customer_name, customer_phone, picked_up_at, total_cents, payment_method, order_items(product_name, qty, unit_price_cents)")
+    .eq("status", "retirado")
+    .gte("picked_up_at", zonedToUtc(start, 0, tz).toISOString())
+    .lt("picked_up_at", zonedToUtc(end, 0, tz).toISOString())
+    .order("picked_up_at")
+    .limit(5000);
+  return data ?? [];
 }

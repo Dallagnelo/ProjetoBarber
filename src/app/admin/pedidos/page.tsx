@@ -4,7 +4,7 @@ import { ChatIcon, PlusIcon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui";
 import { getShop, requireAdmin } from "@/lib/auth";
-import { formatPhone, formatPrice, whatsappLink } from "@/lib/format";
+import { formatPhone, formatPrice, PAYMENT_METHODS, paymentLabel, whatsappLink } from "@/lib/format";
 import { shortDateTime } from "@/lib/stock";
 import { createOrder, setOrderStatus } from "../actions";
 import { ItemsPicker } from "./items-picker";
@@ -136,7 +136,9 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
                 </ul>
                 {o.note && <p className="m-0 text-xs text-muted">Obs.: {o.note}</p>}
                 {o.status === "retirado" && o.picked_up_at && (
-                  <p className="m-0 text-xs text-ok">Retirado em {shortDateTime(o.picked_up_at, shop.timezone)}</p>
+                  <p className="m-0 text-xs text-ok">
+                    Retirado em {shortDateTime(o.picked_up_at, shop.timezone)} · {paymentLabel(o.payment_method)}
+                  </p>
                 )}
                 {o.status === "cancelado" && o.cancelled_at && (
                   <p className="m-0 text-xs text-bad">
@@ -146,7 +148,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
                 {o.status !== "cancelado" && (
                   <div className="flex flex-wrap gap-2">
                     {o.status === "reservado" && (
-                      <StatusForm id={o.id} status="retirado" ret={ret} className="btn-primary-sm flex-1">
+                      <StatusForm id={o.id} status="retirado" ret={ret} className="btn-primary-sm flex-1" withPayment>
                         Cliente retirou
                       </StatusForm>
                     )}
@@ -204,7 +206,10 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
             </Field>
             <ItemsPicker products={products ?? []} />
             <Field label="Observação (opcional)">
-              <input name="note" maxLength={300} placeholder="Pago no Pix, retira sábado..." className="field" />
+              <input name="note" maxLength={300} placeholder="Retira sábado, separar a de 100g..." className="field" />
+            </Field>
+            <Field label="Forma de pagamento (se já pagou)">
+              <PaymentSelect />
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="picked_up" className="h-4 w-4 accent-[#FFC700]" />
@@ -229,6 +234,7 @@ function StatusForm({
   ret,
   className,
   confirm,
+  withPayment = false,
   children,
 }: {
   id: string;
@@ -236,17 +242,34 @@ function StatusForm({
   ret: string;
   className: string;
   confirm?: string;
+  withPayment?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <form action={setOrderStatus} className={className.includes("flex-1") ? "flex flex-1" : "flex"}>
+    <form action={setOrderStatus} className={`${className.includes("flex-1") ? "flex flex-1" : "flex"} gap-2`}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
       <input type="hidden" name="return" value={ret} />
+      {withPayment && <PaymentSelect required className="field h-11 w-28 shrink-0 py-0 text-[13px]" />}
       <SubmitButton className={`${className} w-full`} pendingText="Salvando..." confirm={confirm}>
         {children}
       </SubmitButton>
     </form>
+  );
+}
+
+function PaymentSelect({ required = false, className = "field" }: { required?: boolean; className?: string }) {
+  return (
+    <select name="payment_method" required={required} defaultValue="" aria-label="Forma de pagamento" className={className}>
+      <option value="" disabled={required}>
+        {required ? "Pagou em…" : "Ainda não pagou"}
+      </option>
+      {PAYMENT_METHODS.map(([key, name]) => (
+        <option key={key} value={key}>
+          {name}
+        </option>
+      ))}
+    </select>
   );
 }
 
