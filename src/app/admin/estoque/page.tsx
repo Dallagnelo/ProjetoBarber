@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionTabs } from "../section-tabs";
 import { Modal } from "@/components/modal";
 import { ImageIcon, PlusIcon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
@@ -65,6 +66,7 @@ export default async function EstoquePage({ searchParams }: PageProps<"/admin/es
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
+      <SectionTabs group="produtos" current="/admin/estoque" />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display m-0 text-5xl leading-none">ESTOQUE</h1>
         <Link href="/admin/estoque?mover=1&tipo=entrada" scroll={false} className="btn-primary-sm">

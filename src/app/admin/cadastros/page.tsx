@@ -14,6 +14,7 @@ import {
   saveService,
   saveShop,
   saveWorkingHours,
+  setRole,
 } from "../actions";
 
 const TABS = [
@@ -29,7 +30,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
   const tab: Tab = (TABS.find(([k]) => k === one("aba"))?.[0] ?? "servicos") as Tab;
-  const [{ supabase }, shop] = await Promise.all([requireAdmin(), getShop()]);
+  const [{ supabase, userId }, shop] = await Promise.all([requireAdmin(), getShop()]);
   const tz = shop.timezone;
 
   const [{ data: services }, { data: barbers }, { data: links }, { data: hours }, { data: offs }, { data: people }] =
@@ -72,7 +73,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
         )}
       </header>
 
-      <div role="tablist" className="flex gap-1 self-start overflow-x-auto rounded-xl bg-card p-1">
+      <div role="tablist" className="flex max-w-full gap-1 self-start overflow-x-auto rounded-xl bg-card p-1">
         {TABS.map(([key, label]) => (
           <Link
             key={key}
@@ -188,6 +189,7 @@ export default async function CadastrosPage({ searchParams }: PageProps<"/admin/
                 </div>
               );
             })}
+            <AccessCard people={people ?? []} barbers={barbers ?? []} userId={userId} />
           </section>
           {(isNew || editId) && (
             <BarberForm
@@ -688,4 +690,87 @@ function summarizeHours(hours: { weekday: number; start_time: string; end_time: 
     i = j + 1;
   }
   return hours.length ? out : [{ d: "Ainda não definido", t: "—" }];
+}
+
+/** Quem entra no painel: barbeiro vê a própria agenda, admin vê tudo */
+function AccessCard({
+  people,
+  barbers,
+  userId,
+}: {
+  people: { id: string; full_name: string; role: string }[];
+  barbers: { name: string; profile_id: string | null }[];
+  userId: string;
+}) {
+  const staff = people.filter((p) => p.role !== "client");
+  const clients = people.filter((p) => p.role === "client");
+  return (
+    <section className="card mt-3 flex flex-col gap-3 rounded-[20px] p-5">
+      <div className="flex flex-col gap-1">
+        <b className="text-[15px]">Quem acessa o painel</b>
+        <span className="text-[13px] text-muted">
+          Barbeiro vê só a própria agenda. Admin vê tudo, inclusive faturamento e caixa.
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {staff.map((p) => {
+          const asBarber = barbers.find((b) => b.profile_id === p.id);
+          const me = p.id === userId;
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-0">
+              <Avatar name={p.full_name || "?"} size={36} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="truncate text-sm">
+                  {p.full_name || "Sem nome"}
+                  {me ? " (você)" : ""}
+                </b>
+                <span className="truncate text-xs text-muted">
+                  {asBarber ? `Ligado ao barbeiro ${asBarber.name}` : "Não aparece como barbeiro no agendamento"}
+                </span>
+              </span>
+              {me ? (
+                <span className="text-[13px] font-semibold text-muted">Admin</span>
+              ) : (
+                <form action={setRole} className="flex items-center gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <select name="role" defaultValue={p.role} aria-label={`Acesso de ${p.full_name}`} className="field h-9 w-36 py-0">
+                    <option value="barber">Barbeiro</option>
+                    <option value="admin">Admin</option>
+                    <option value="client">Sem acesso</option>
+                  </select>
+                  <SubmitButton className="text-[13px] font-semibold text-brand" pendingText="...">
+                    Salvar
+                  </SubmitButton>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {clients.length > 0 && (
+        <form action={setRole} className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+          <label className="flex min-w-48 flex-1 flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-muted">Dar acesso a alguém com conta no app</span>
+            <select name="id" required defaultValue="" className="field">
+              <option value="" disabled>
+                Escolha a pessoa
+              </option>
+              {clients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name || "Sem nome"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <select name="role" defaultValue="barber" aria-label="Tipo de acesso" className="field w-36">
+            <option value="barber">Barbeiro</option>
+            <option value="admin">Admin</option>
+          </select>
+          <SubmitButton className="btn-primary-sm" pendingText="Salvando...">
+            Dar acesso
+          </SubmitButton>
+        </form>
+      )}
+    </section>
+  );
 }

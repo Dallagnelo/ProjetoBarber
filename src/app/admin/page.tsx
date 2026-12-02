@@ -15,7 +15,7 @@ import {
   ymdInTz,
   zonedToUtc,
 } from "@/lib/time";
-import { createWalkIn, rescheduleAppointment, setAppointmentStatus } from "./actions";
+import { blockTime, createWalkIn, rescheduleAppointment, setAppointmentStatus, unblockTime } from "./actions";
 import { AgendaHeader, ReminderLink, reminderText, WeekView } from "./agenda-parts";
 import { clientLabel, DayGrid, DayList } from "./agenda-day";
 
@@ -48,7 +48,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
     const myBarbers = profile.role === "admin" ? (wb ?? []) : (wb ?? []).filter((b) => b.profile_id === profile.id);
     return (
       <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
-        <AgendaHeader ymd={ymd} view="semana" canCreate={profile.role === "admin"} />
+        <AgendaHeader ymd={ymd} view="semana" canCreate={profile.role === "admin"} canBlock={myBarbers.length > 0} />
         <WeekView ymd={ymd} tz={tz} appts={wa ?? []} barbers={myBarbers} />
       </main>
     );
@@ -67,7 +67,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
         .gte("starts_at", from)
         .lt("starts_at", to)
         .order("starts_at"),
-      supabase.from("time_off").select("barber_id, starts_at, ends_at, reason").lt("starts_at", to).gt("ends_at", from),
+      supabase.from("time_off").select("id, barber_id, starts_at, ends_at, reason").lt("starts_at", to).gt("ends_at", from),
       supabase.from("services").select("id, name, duration_minutes").eq("active", true).order("sort_order").order("name"),
     ]);
 
@@ -108,6 +108,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
 
   const selected = list.find((a) => a.id === selId) ?? null;
   const moving = one("remarcar") === "1" && selected?.status === "scheduled";
+  const showBlock = one("bloquear") === "1" && barbers.length > 0 && !showNew;
+  const block = (offs ?? []).find((o) => o.id === one("bloqueio") && barbers.some((b) => b.id === o.barber_id)) ?? null;
   const selBarber = barbers.find((b) => b.id === selected?.barber_id);
   let visits = 0;
   if (selected?.client_id) {
@@ -124,9 +126,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
-      <AgendaHeader ymd={ymd} view="dia" canCreate={profile.role === "admin"} />
+      <AgendaHeader ymd={ymd} view="dia" canCreate={profile.role === "admin"} canBlock={barbers.length > 0} />
 
-      {err && !showNew && !selected && <Alert kind="error">{err}</Alert>}
+      {err && !showNew && !selected && !showBlock && <Alert kind="error">{err}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
 
       <div className="flex flex-wrap gap-x-9 gap-y-2 border-y border-line py-3.5 text-sm text-muted">
@@ -213,6 +215,75 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
                 <input name="notes" className="field" />
               </Field>
               <SubmitButton className="btn-primary-sm mt-1">Salvar agendamento</SubmitButton>
+            </form>
+          </Modal>
+        )}
+        {showBlock && (
+          <Modal title="BLOQUEAR HORÁRIO" eyebrow="ALMOÇO, COMPROMISSO..." closeHref={here} error={err}>
+            <p className="m-0 text-sm text-muted">
+              Clientes não conseguem agendar nesse intervalo. Quem já está marcado continua na agenda.
+            </p>
+            <form action={blockTime} className="flex flex-col gap-3">
+              <input type="hidden" name="date" value={ymd} />
+              {profile.role === "admin" ? (
+                <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+                  <legend className="mb-1.5 text-[13px] font-semibold text-muted">Barbeiro</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {barbers.map((b, i) => (
+                      <label
+                        key={b.id}
+                        className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[13px] font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-ink"
+                      >
+                        <input type="checkbox" name="barber_id" value={b.id} defaultChecked={i === 0} className="sr-only" />
+                        {b.name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <p className="m-0 text-sm">Na sua agenda ({barbers[0]?.name}).</p>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Das">
+                  <input name="start_time" type="time" required step={300} defaultValue="12:00" className="field" />
+                </Field>
+                <Field label="Até">
+                  <input name="end_time" type="time" required step={300} defaultValue="13:00" className="field" />
+                </Field>
+              </div>
+              <Field label="Motivo (opcional)">
+                <input name="reason" maxLength={80} list="motivos" placeholder="Almoço" className="field" />
+                <datalist id="motivos">
+                  <option value="Almoço" />
+                  <option value="Compromisso" />
+                  <option value="Médico" />
+                  <option value="Curso" />
+                </datalist>
+              </Field>
+              <SubmitButton className="btn-primary-sm mt-1" pendingText="Bloqueando...">
+                Bloquear
+              </SubmitButton>
+            </form>
+          </Modal>
+        )}
+        {block && !showNew && !selected && (
+          <Modal title="HORÁRIO BLOQUEADO" eyebrow={barbers.find((b) => b.id === block.barber_id)?.name ?? ""} closeHref={here} error={err}>
+            <p className="m-0 text-sm">
+              {block.reason || "Folga"} ·{" "}
+              {new Date(block.starts_at) <= new Date(from) ? "dia todo" : minutesToTime(minutesInTz(new Date(block.starts_at), tz))}
+              {new Date(block.starts_at) <= new Date(from) && new Date(block.ends_at) >= new Date(to)
+                ? ""
+                : ` até ${new Date(block.ends_at) >= new Date(to) ? "o fim do dia" : minutesToTime(minutesInTz(new Date(block.ends_at), tz))}`}
+            </p>
+            {new Date(block.ends_at).getTime() - new Date(block.starts_at).getTime() > 24 * 3600000 && (
+              <p className="m-0 text-[13px] text-muted">É uma folga de vários dias. Desbloquear libera todos eles.</p>
+            )}
+            <form action={unblockTime}>
+              <input type="hidden" name="id" value={block.id} />
+              <input type="hidden" name="return" value={here} />
+              <SubmitButton className="btn-primary-sm w-full" pendingText="Liberando..." confirm="Liberar este horário para agendamentos?">
+                Desbloquear
+              </SubmitButton>
             </form>
           </Modal>
         )}
