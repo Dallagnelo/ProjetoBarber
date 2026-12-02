@@ -15,6 +15,14 @@ function back(path: string, params: Record<string, string>): never {
   redirect(`${path}${path.includes("?") ? "&" : "?"}${qs}`);
 }
 
+/** "HH:MM" válido (00:00 a 23:59) */
+const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+/** data AAAA-MM-DD que existe no calendário (31/02 não passa) */
+const isRealDay = (ymd: string) => {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return isYmd(ymd) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === ymd;
+};
+
 function safePath(value: string, fallback: string) {
   return value.startsWith("/admin") ? value : fallback;
 }
@@ -55,7 +63,7 @@ export async function rescheduleAppointment(formData: FormData) {
   const time = str(formData, "time");
   const from = safePath(str(formData, "return"), "/admin");
   const reopen = `${from}${from.includes("?") ? "&" : "?"}sel=${encodeURIComponent(id)}&remarcar=1`;
-  if (!isYmd(ymd) || !/^\d{2}:\d{2}$/.test(time)) back(reopen, { erro: "Data ou horário inválido." });
+  if (!isRealDay(ymd) || !isTime(time)) back(reopen, { erro: "Data ou horário inválido." });
 
   const { data: appt } = await supabase.from("appointments").select("status, barber_id").eq("id", id).maybeSingle();
   if (!appt) back(from, { erro: "Agendamento não encontrado." });
@@ -110,7 +118,7 @@ export async function blockTime(formData: FormData) {
   const end = str(formData, "end_time");
   const ret = `/admin?data=${ymd}`;
   const reopen = `${ret}&bloquear=1`;
-  if (!isYmd(ymd) || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) back(reopen, { erro: "Data ou horário inválido." });
+  if (!isRealDay(ymd) || !isTime(start) || !isTime(end)) back(reopen, { erro: "Data ou horário inválido." });
   if (end <= start) back(reopen, { erro: "O fim precisa ser depois do início." });
 
   let barberIds = formData.getAll("barber_id").map(String).filter(Boolean);
