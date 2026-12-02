@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionTabs } from "../section-tabs";
 import { Suspense } from "react";
 import { Modal } from "@/components/modal";
 import { BagIcon, BellIcon, CalendarIcon, SendIcon } from "@/components/icons";
@@ -67,6 +68,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/notificacoes">, 
 
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-8 lg:pt-7">
+      <SectionTabs group="divulgar" current="/admin/notificacoes" />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-display m-0 text-5xl leading-none">NOTIFICAÇÕES</h1>

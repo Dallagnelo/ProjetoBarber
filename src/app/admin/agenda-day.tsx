@@ -22,7 +22,7 @@ export type DayAppt = {
 };
 type Barber = { id: string; name: string };
 type Hours = { barber_id: string; start_time: string; end_time: string };
-type Off = { barber_id: string; starts_at: string; ends_at: string; reason: string | null };
+type Off = { id: string; barber_id: string; starts_at: string; ends_at: string; reason: string | null };
 
 const timeToMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -163,13 +163,16 @@ export function DayGrid({
                 const e = Math.min(dayEnd, new Date(o.ends_at) >= new Date(to) ? dayEnd : minutesInTz(new Date(o.ends_at), tz));
                 if (e <= s) return null;
                 return (
-                  <div
+                  <Link
                     key={k}
-                    className="absolute inset-x-1.5 flex items-center justify-center rounded-lg border border-dashed border-line-2 bg-ink-2 px-2 text-center text-xs font-semibold text-muted"
+                    href={`${here}&bloqueio=${o.id}`}
+                    scroll={false}
+                    title="Ver ou desbloquear"
+                    className="absolute inset-x-1.5 z-[6] flex items-center justify-center rounded-lg border border-dashed border-line-2 bg-ink-2 px-2 text-center text-xs font-semibold text-muted hover:border-brass hover:text-bone"
                     style={{ top: y(s) + 2, height: (e - s) * PX_PER_MIN - 4 }}
                   >
                     {o.reason || "Folga"} · {minutesToTime(s)} às {minutesToTime(e)}
-                  </div>
+                  </Link>
                 );
               })}
               {visible

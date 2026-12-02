@@ -15,6 +15,14 @@ function back(path: string, params: Record<string, string>): never {
   redirect(`${path}${path.includes("?") ? "&" : "?"}${qs}`);
 }
 
+/** "HH:MM" válido (00:00 a 23:59) */
+const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+/** data AAAA-MM-DD que existe no calendário (31/02 não passa) */
+const isRealDay = (ymd: string) => {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return isYmd(ymd) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === ymd;
+};
+
 function safePath(value: string, fallback: string) {
   return value.startsWith("/admin") ? value : fallback;
 }
@@ -55,7 +63,7 @@ export async function rescheduleAppointment(formData: FormData) {
   const time = str(formData, "time");
   const from = safePath(str(formData, "return"), "/admin");
   const reopen = `${from}${from.includes("?") ? "&" : "?"}sel=${encodeURIComponent(id)}&remarcar=1`;
-  if (!isYmd(ymd) || !/^\d{2}:\d{2}$/.test(time)) back(reopen, { erro: "Data ou horário inválido." });
+  if (!isRealDay(ymd) || !isTime(time)) back(reopen, { erro: "Data ou horário inválido." });
 
   const { data: appt } = await supabase.from("appointments").select("status, barber_id").eq("id", id).maybeSingle();
   if (!appt) back(from, { erro: "Agendamento não encontrado." });
@@ -100,6 +108,45 @@ export async function createWalkIn(formData: FormData) {
     });
   }
   back(ret, { ok: "Agendamento criado." });
+}
+
+/** Bloqueio rápido pela agenda (almoço, compromisso): vira uma folga de algumas horas */
+export async function blockTime(formData: FormData) {
+  const [{ supabase, profile, userId }, shop] = await Promise.all([requireStaff(), getShop()]);
+  const ymd = str(formData, "date");
+  const start = str(formData, "start_time");
+  const end = str(formData, "end_time");
+  const ret = `/admin?data=${ymd}`;
+  const reopen = `${ret}&bloquear=1`;
+  if (!isRealDay(ymd) || !isTime(start) || !isTime(end)) back(reopen, { erro: "Data ou horário inválido." });
+  if (end <= start) back(reopen, { erro: "O fim precisa ser depois do início." });
+
+  let barberIds = formData.getAll("barber_id").map(String).filter(Boolean);
+  if (profile.role !== "admin") {
+    const { data: mine } = await supabase.from("barbers").select("id").eq("profile_id", userId);
+    barberIds = (mine ?? []).map((b) => b.id);
+  }
+  if (!barberIds.length) back(reopen, { erro: "Escolha o barbeiro." });
+
+  const reason = str(formData, "reason").slice(0, 80) || null;
+  const { error } = await supabase.from("time_off").insert(
+    barberIds.map((barber_id) => ({
+      barber_id,
+      starts_at: zonedToUtc(ymd, timeToMinutes(start), shop.timezone).toISOString(),
+      ends_at: zonedToUtc(ymd, timeToMinutes(end), shop.timezone).toISOString(),
+      reason,
+    })),
+  );
+  if (error) back(reopen, { erro: "Não foi possível bloquear." });
+  back(ret, { ok: "Horário bloqueado. Clientes não conseguem agendar nesse intervalo." });
+}
+
+export async function unblockTime(formData: FormData) {
+  const { supabase } = await requireStaff();
+  const ret = safePath(str(formData, "return"), "/admin");
+  const { error } = await supabase.from("time_off").delete().eq("id", str(formData, "id"));
+  if (error) back(ret, { erro: "Não foi possível desbloquear." });
+  back(ret, { ok: "Horário liberado." });
 }
 
 // ---------------- Fotos (servicos e barbeiros) ----------------
@@ -349,12 +396,14 @@ export async function setRole(formData: FormData) {
   const { supabase, userId } = await requireAdmin();
   const id = str(formData, "id");
   const role = str(formData, "role") as Enums<"user_role">;
-  const ret = "/admin/clientes";
+  const ret = "/admin/cadastros?aba=barbeiros";
   if (!["client", "barber", "admin"].includes(role)) back(ret, { erro: "Papel inválido." });
   if (id === userId && role !== "admin") back(ret, { erro: "Você não pode remover seu próprio acesso de admin." });
   const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
   if (error) back(ret, { erro: "Não foi possível alterar o papel." });
-  back(ret, { ok: "Papel atualizado." });
+  back(ret, {
+    ok: role === "admin" ? "Agora essa pessoa vê o painel inteiro." : role === "barber" ? "Agora essa pessoa vê a própria agenda." : "Acesso ao painel removido.",
+  });
 }
 
 export async function resetNoShows(formData: FormData) {
