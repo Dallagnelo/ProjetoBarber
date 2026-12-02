@@ -46,7 +46,6 @@ async function Content() {
         <ul className="m-0 list-disc pl-5">
           <li>Nome, e-mail e telefone/WhatsApp que você informa no cadastro (ou que o Google compartilha quando você entra com a conta Google: nome e e-mail).</li>
           <li>Seus agendamentos: serviços, barbeiro, data, horário, observações, faltas e cancelamentos.</li>
-          <li>Avaliações e comentários que você enviar.</li>
           <li>Se você permitir notificações, um identificador técnico do seu aparelho para enviar os lembretes.</li>
         </ul>
       </Section>

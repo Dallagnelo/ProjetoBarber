@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BottomNav, MobileShell, PageHeader } from "@/components/shell";
-import { BellIcon, CalendarIcon, BagIcon, StarIcon } from "@/components/icons";
+import { BellIcon, CalendarIcon, BagIcon } from "@/components/icons";
 import { PushCard } from "@/components/push";
 import { getShop, requireUser } from "@/lib/auth";
 import { addDays, nowMs, ymdInTz } from "@/lib/time";
@@ -37,6 +37,7 @@ async function Content() {
     .from("notifications")
     .select("id, kind, title, body, url, created_at, read_at")
     .eq("user_id", userId)
+    .neq("kind", "review") // avaliacoes foram removidas do app
     .order("created_at", { ascending: false })
     .limit(50);
   const list = data ?? [];
@@ -59,7 +60,7 @@ async function Content() {
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {list.map((n) => {
             const Icon =
-              n.kind === "announcement" ? (n.url === "/produtos" ? BagIcon : BellIcon) : n.kind === "review" ? StarIcon : CalendarIcon;
+              n.kind === "announcement" ? (n.url === "/produtos" ? BagIcon : BellIcon) : CalendarIcon;
             const inner = (
               <>
                 <span

@@ -323,12 +323,6 @@ export async function resetNoShows(formData: FormData) {
   back("/admin/clientes", { ok: "Cliente liberado para agendar online." });
 }
 
-export async function deleteReview(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  await supabase.from("reviews").delete().eq("id", str(formData, "id"));
-  back("/admin/avaliacoes", { ok: "Avaliação removida." });
-}
-
 // ---------------- Produtos ----------------
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 

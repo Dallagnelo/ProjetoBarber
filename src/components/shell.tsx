@@ -144,6 +144,7 @@ async function Bell({ className }: { className: string }) {
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)
+    .neq("kind", "review") // avaliacoes foram removidas do app
     .is("read_at", null);
   const n = count ?? 0;
   return (

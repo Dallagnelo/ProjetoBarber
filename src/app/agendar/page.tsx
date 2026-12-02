@@ -33,7 +33,6 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
     { data: barbers },
     { data: links },
     { data: hours },
-    { data: ratings },
     { data: status },
     { data: waiting },
   ] = await Promise.all([
@@ -46,7 +45,6 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
     supabase.from("barbers").select("id, name, bio, photo_url").eq("active", true).order("name"),
     supabase.from("barber_services").select("barber_id, service_id"),
     supabase.from("working_hours").select("barber_id, weekday, start_time, end_time"),
-    supabase.rpc("barber_ratings"),
     supabase.rpc("my_booking_status").maybeSingle(),
     supabase.from("waitlist").select("day, barber_id").eq("client_id", userId).gte("day", today),
   ]);
@@ -82,7 +80,6 @@ async function AgendarContent({ searchParams }: Pick<PageProps<"/agendar">, "sea
       initialBarberId={reschedule?.barberId ?? one("barbeiro") ?? null}
       initialYmd={dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) ? dataParam : null}
       rescheduleId={reschedule?.id ?? null}
-      ratings={(ratings ?? []).map((r) => ({ ...r, average: Number(r.average) }))}
       blocked={
         status?.blocked
           ? {

@@ -11,7 +11,6 @@ import {
   QrIcon,
   ReceiptIcon,
   SettingsIcon,
-  StarIcon,
   UsersIcon,
 } from "@/components/icons";
 
@@ -19,7 +18,6 @@ const items = [
   { href: "/admin", label: "Agenda", Icon: CalendarIcon },
   { href: "/admin/clientes", label: "Clientes", Icon: UsersIcon },
   { href: "/admin/faturamento", label: "Faturamento", Icon: ChartIcon },
-  { href: "/admin/avaliacoes", label: "Avaliações", Icon: StarIcon },
   { href: "/admin/pedidos", label: "Pedidos", Icon: ReceiptIcon },
   { href: "/admin/produtos", label: "Produtos", Icon: BagIcon },
   { href: "/admin/estoque", label: "Estoque", Icon: BoxIcon },

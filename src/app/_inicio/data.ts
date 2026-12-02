@@ -7,7 +7,7 @@ export async function loadHome() {
   const [{ supabase, userId, profile }, shop] = await Promise.all([getSession(), getShop()]);
   const tz = shop.timezone;
 
-  const [{ data: services }, nextAppt, { data: products }, { data: barbers }, { data: hours }, { data: ratings }] =
+  const [{ data: services }, nextAppt, { data: products }, { data: barbers }, { data: hours }] =
     await Promise.all([
       supabase
         .from("services")
@@ -39,14 +39,7 @@ export async function loadHome() {
         .limit(6),
       supabase.from("barbers").select("id, name, photo_url").eq("active", true).order("name"),
       supabase.from("working_hours").select("weekday, start_time, end_time, barbers!inner(active)").eq("barbers.active", true),
-      supabase.rpc("barber_ratings"),
     ]);
-
-  const ratingList = ratings ?? [];
-  const totalReviews = ratingList.reduce((n, r) => n + r.total, 0);
-  const avg = totalReviews
-    ? ratingList.reduce((n, r) => n + Number(r.average) * r.total, 0) / totalReviews
-    : 0;
 
   return {
     profile,
@@ -55,10 +48,8 @@ export async function loadHome() {
     services: services ?? [],
     nextAppt,
     products: (products ?? []).map((p) => ({ ...p, category: p.product_categories?.name ?? null })),
-    barbers: (barbers ?? []).map((b) => ({ ...b, rating: ratingList.find((x) => x.barber_id === b.id) ?? null })),
+    barbers: barbers ?? [],
     status: openStatus(hours ?? [], tz),
-    totalReviews,
-    avg,
     mapsUrl: shop.address
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`
       : null,
@@ -67,8 +58,6 @@ export async function loadHome() {
 }
 
 export type HomeData = Awaited<ReturnType<typeof loadHome>>;
-
-export const rating1 = (n: number) => n.toFixed(1).replace(".", ",");
 
 const WEEKDAY_ABBR = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 

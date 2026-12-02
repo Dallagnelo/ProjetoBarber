@@ -8,7 +8,6 @@ import { getShop, requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { WEEKDAY_LONG, dayLabel, dayNumber, formatTime, monthShort, nowMs, weekday, ymdInTz } from "@/lib/time";
 import { cancelAppointment, removeWaitlist } from "./actions";
-import { ReviewForm } from "./review-form";
 import { PageSkeleton } from "@/components/skeleton";
 
 // dado critico (horarios, estoque, pedidos): nunca reaproveita a versao guardada no aparelho
@@ -41,8 +40,7 @@ async function Content({
   searchParams,
 }: Pick<PageProps<"/meus-agendamentos">, "searchParams">) {
   const params = await searchParams;
-  const avaliar = typeof params.avaliar === "string" ? params.avaliar : null;
-  const tab = params.aba === "historico" || avaliar ? "historico" : "proximos";
+  const tab = params.aba === "historico" ? "historico" : "proximos";
   const ok = typeof params.ok === "string" ? OK_MSG[params.ok] : undefined;
   const erro = typeof params.erro === "string" ? params.erro : undefined;
 
@@ -53,7 +51,7 @@ async function Content({
   const base = supabase
     .from("appointments")
     .select(
-      "id, starts_at, status, price_cents, service_id, barber_id, services_label, services(name), barbers(name), reviews(rating)",
+      "id, starts_at, status, price_cents, service_id, barber_id, services_label, services(name), barbers(name)",
     )
     .eq("client_id", userId);
 
@@ -124,7 +122,7 @@ async function Content({
           <p className="m-0 max-w-[260px] text-sm text-muted">
             {tab === "proximos"
               ? "Escolha o serviço, o barbeiro e o horário em menos de um minuto."
-              : "Depois do seu primeiro corte, ele aparece aqui para você avaliar e repetir."}
+              : "Depois do seu primeiro corte, ele aparece aqui para você repetir."}
           </p>
           <Link href="/agendar" className="btn-primary-sm mt-1 px-6">
             Agendar horário
@@ -165,19 +163,6 @@ async function Content({
                   <span>{tab === "proximos" ? "Pagar na barbearia" : "Total"}</span>
                   <span className="text-[17px] font-bold text-bone">{formatPrice(a.price_cents)}</span>
                 </div>
-                {tab === "historico" &&
-                  a.status === "completed" &&
-                  (a.reviews ? (
-                    <span className="mt-2 block text-[13px] text-brand">
-                      {"★".repeat(a.reviews.rating)}
-                      <span className="text-line-2">{"★".repeat(5 - a.reviews.rating)}</span>
-                      <span className="ml-2 text-muted">Sua avaliação</span>
-                    </span>
-                  ) : (
-                    <div className="mt-3">
-                      <ReviewForm appointmentId={a.id} autoFocus={avaliar === a.id} />
-                    </div>
-                  ))}
               </Ticket>
               {tab === "proximos" &&
                 (canChange ? (
