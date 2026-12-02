@@ -1,55 +1,57 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BackIcon, BagIcon, BellIcon, CalendarIcon, ChartIcon, HomeIcon, PlusIcon, UserIcon } from "./icons";
+import { BackIcon, BagIcon, BellIcon, CalendarIcon, CalendarPlusIcon, ChartIcon, HomeIcon, UserIcon } from "./icons";
 import { LogoMark } from "./ui";
 import { getSession } from "@/lib/auth";
 
 const NAV = [
   { key: "inicio", href: "/", label: "Início", Icon: HomeIcon },
-  { key: "agenda", href: "/meus-agendamentos", label: "Agenda", Icon: CalendarIcon },
+  { key: "agenda", href: "/meus-agendamentos", label: "Horários", Icon: CalendarIcon },
   { key: "produtos", href: "/produtos", label: "Produtos", Icon: BagIcon },
   { key: "perfil", href: "/perfil", label: "Perfil", Icon: UserIcon },
 ] as const;
 type NavKey = (typeof NAV)[number]["key"];
 
-/** Navegacao inferior (celular): 4 abas e botao central flutuante para agendar */
+/**
+ * Navegacao inferior (celular): pilula de vidro flutuante com 4 abas
+ * e botao redondo amarelo de agendar ao lado (opcao A, 2026-12-02).
+ */
 export function BottomNav({ active }: { active?: NavKey }) {
-  const tab = ({ key, href, label, Icon }: (typeof NAV)[number]) => (
-    <Link
-      key={key}
-      href={href}
-      aria-current={active === key ? "page" : undefined}
-      className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-        active === key ? "font-bold text-brand" : "font-medium text-muted hover:text-bone"
-      }`}
-    >
-      {active === key && (
-        <span aria-hidden="true" className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand" />
-      )}
-      <Icon />
-      {label}
-    </Link>
-  );
   return (
     <nav
       aria-label="Navegação principal"
-      className="sticky bottom-0 z-30 border-t border-line bg-ink-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="pointer-events-none sticky bottom-0 z-30 px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2 lg:hidden"
     >
-      <div className="grid h-[68px] grid-cols-5 items-stretch">
-        {NAV.slice(0, 2).map(tab)}
-        <div className="relative flex justify-center">
-          <Link
-            href="/agendar"
-            aria-label="Agendar horário"
-            className="absolute -top-7 flex flex-col items-center gap-1.5"
-          >
-            <span className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-brand text-ink shadow-[0_8px_24px_rgba(255,199,0,0.35)] ring-[5px] ring-ink transition-transform active:scale-95">
-              <PlusIcon size={28} strokeWidth={2.8} />
-            </span>
-            <span className="text-[11px] font-bold text-brand">Agendar</span>
-          </Link>
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -top-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent"
+      />
+      <div className="relative flex items-center gap-2.5">
+        <div className="pointer-events-auto grid h-16 flex-1 grid-cols-4 rounded-full border border-white/[0.13] bg-[rgba(28,28,28,0.55)] p-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-[22px] backdrop-saturate-[1.7]">
+          {NAV.map(({ key, href, label, Icon }) => {
+            const on = active === key;
+            return (
+              <Link
+                key={key}
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] transition-colors ${
+                  on ? "bg-white/[0.14] font-bold text-white" : "font-semibold text-white/60 hover:text-white"
+                }`}
+              >
+                <Icon size={22} className={on ? "text-brand" : undefined} />
+                {label}
+              </Link>
+            );
+          })}
         </div>
-        {NAV.slice(2).map(tab)}
+        <Link
+          href="/agendar"
+          aria-label="Agendar horário"
+          className="pointer-events-auto flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand text-ink shadow-[0_10px_28px_rgba(255,199,0,0.35),inset_0_1px_0_rgba(255,255,255,0.5)] transition-transform hover:bg-brand-hover active:scale-95"
+        >
+          <CalendarPlusIcon size={26} />
+        </Link>
       </div>
     </nav>
   );
