@@ -73,6 +73,9 @@ export function AgendaHeader({
             </Link>
           ))}
         </div>
+        <Link href="/agenda-tv" prefetch={false} className="btn-ghost hidden lg:flex" title="Agenda de hoje em letras grandes para deixar aberta num monitor">
+          Modo TV
+        </Link>
         {canCreate && (
           <Link href={`/admin?data=${ymd}&novo=1`} scroll={false} className="btn-primary-sm">
             <PlusIcon size={18} />

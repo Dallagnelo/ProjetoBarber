@@ -173,3 +173,15 @@ body {
     animation: none;
   }
 }
+
+/* Agenda na TV: dois pontos do relógio piscando devagar */
+@keyframes tv-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="tv-blink"] {
+    animation: none !important;
+  }
+}
