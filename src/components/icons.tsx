@@ -194,3 +194,12 @@ export const LockIcon = (p: P) => (
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </Svg>
 );
+export const CalendarPlusIcon = (p: P) => (
+  <Svg strokeWidth={2.4} {...p}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="12" y1="11" x2="12" y2="18" />
+    <line x1="8.5" y1="14.5" x2="15.5" y2="14.5" />
+  </Svg>
+);

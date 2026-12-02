@@ -81,7 +81,7 @@ async function Content({ params }: Pick<PageProps<"/produtos/[id]">, "params">) 
         </section>
       )}
 
-      <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-9 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
+      <div className="sticky bottom-[calc(86px+env(safe-area-inset-bottom))] z-20 -mx-5 mt-auto border-t border-line bg-ink/95 px-5 pb-9 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0">
         {p.in_stock && link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
             <BagIcon size={20} />
