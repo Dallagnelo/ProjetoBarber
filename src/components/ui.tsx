@@ -71,7 +71,7 @@ export function ServiceThumb({ src, size = 44, className = "" }: { src?: string 
   }
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-card-2 text-brass ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-card-2 text-brand ${className}`}
       style={{ width: size, height: size }}
     >
       <ScissorsIcon size={Math.round(size * 0.45)} />
@@ -109,7 +109,7 @@ export function StepHeader({
           <span key={i} className={`h-1 rounded-sm ${i < step ? "bg-brand" : "bg-line"}`} />
         ))}
       </div>
-      <h1 className="font-display m-0 text-[44px] leading-[0.95]">{title}</h1>
+      <h1 className="m-0 text-[32px] font-bold leading-[1.05] tracking-[-0.02em]">{title}</h1>
     </header>
   );
 }

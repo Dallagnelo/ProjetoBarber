@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  /* Comanda de barbearia: preto e amarelo da marca, latao do leao nos detalhes, superficies quentes */
-  --ink: #0e0e0e;
-  --ink-2: #141310;
-  --card: #1b1814;
-  --card-2: #24201a;
-  --line: #2b2720;
-  --line-2: #3d362b;
-  --bone: #f3eee4;
-  --muted: #a39b8c;
-  --faint: #6f685c;
+  /* Premium escuro com fotos: preto puro, superficies grafite neutras, amarelo da marca so nas acoes */
+  --ink: #000000;
+  --ink-2: #0b0b0b;
+  --card: #161616;
+  --card-2: #202020;
+  --line: #242424;
+  --line-2: #343434;
+  --bone: #f5f5f5;
+  --muted: #9a9a9a;
+  --faint: #626262;
   --brand: #ffc700;
   --brand-hover: #ffd84d;
-  --brand-tint: #221c0b;
+  --brand-tint: #1f1a06;
   --brass: #c9a24a;
   --brass-dim: #6e5a2e;
   --ok: #3dd68c;
@@ -63,16 +63,16 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply flex h-14 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-[17px] font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
+    @apply flex h-14 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[17px] font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary-sm {
-    @apply flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
+    @apply flex h-11 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-ghost {
-    @apply flex h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line-2 bg-transparent px-4 text-sm font-semibold text-bone transition-colors hover:border-muted disabled:opacity-40;
+    @apply flex h-11 items-center justify-center gap-2 rounded-full border-[1.5px] border-line-2 bg-transparent px-4 text-sm font-semibold text-bone transition-colors hover:border-muted disabled:opacity-40;
   }
   .card {
-    @apply rounded-2xl border border-line bg-card;
+    @apply rounded-3xl border border-line bg-card;
   }
   .field {
     @apply w-full rounded-xl border border-line bg-card px-3.5 py-3 text-sm text-bone placeholder:text-faint focus:border-brand focus:outline-none;
@@ -84,9 +84,9 @@ body {
   .eyebrow {
     @apply inline-block text-[13px] font-semibold lowercase first-letter:uppercase;
   }
-  /* titulo de secao (Bebas), mesmo tamanho do Inicio */
+  /* titulo de secao, igual ao Inicio */
   .section-title {
-    @apply font-display m-0 text-[28px] leading-none;
+    @apply m-0 text-[20px] font-bold leading-tight tracking-[-0.01em];
   }
   /* pontinhos da tabela de precos: Cabelo ........ R$ 45 */
   .leader {
@@ -107,7 +107,7 @@ body {
   --ticket-bg: var(--card);
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
-  border-radius: 18px;
+  border-radius: 24px;
 }
 .ticket-stub {
   position: relative;
@@ -116,7 +116,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px 0;
-  border-radius: 18px 0 0 18px;
+  border-radius: 24px 0 0 24px;
   border-right: 2px dashed var(--ink);
   background: var(--ticket-bg);
 }
@@ -135,11 +135,11 @@ body {
 .ticket-body {
   min-width: 0;
   padding: 16px 18px 16px 20px;
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 24px 24px 0;
   background: var(--ticket-bg);
 }
 .ticket-hero {
-  --ticket-bg: linear-gradient(180deg, #2a2318, #1d1913);
+  --ticket-bg: linear-gradient(180deg, #232323, #161616);
 }
 .ticket-hero .ticket-stub {
   background: var(--brand);

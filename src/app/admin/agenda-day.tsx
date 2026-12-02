@@ -250,7 +250,7 @@ export function DayList({
   return (
     <aside className="card flex min-w-0 flex-[1_1_320px] flex-col rounded-[20px] p-5 lg:max-h-[calc(100dvh-120px)] lg:overflow-y-auto">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="section-title text-[26px]">Horários do dia</h2>
+        <h2 className="section-title">Horários do dia</h2>
         {appts.length > 0 && <span className="text-xs text-muted">{appts.length} no total</span>}
       </div>
       {appts.length === 0 && <p className="mt-3 text-sm text-muted">Nenhum agendamento.</p>}
