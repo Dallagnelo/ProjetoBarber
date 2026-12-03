@@ -1,8 +1,8 @@
--- Lembretes pelo WhatsApp (API oficial da Meta, WhatsApp Cloud API)
+-- Lembretes pelo WhatsApp (via Z-API)
 -- Reaproveita a fila de notificacoes: o mesmo lembrete que vira push tambem
 -- sai pelo WhatsApp quando a barbearia liga a opcao e o cliente aceitou receber.
--- As chaves da Meta ficam como segredos da Edge Function push-dispatch
--- (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, ...), nunca no banco.
+-- As chaves da Z-API ficam como segredos da Edge Function push-dispatch
+-- (ZAPI_INSTANCE_ID, ZAPI_TOKEN, ZAPI_CLIENT_TOKEN), nunca no banco.
 
 -- Cliente aceita (ou nao) receber lembretes no WhatsApp
 alter table public.profiles
@@ -18,7 +18,7 @@ alter table public.notifications
   add column wa_status text,
   add column wa_message_id text;
 
--- Guarda quando o cliente aceitou (prova de consentimento exigida pela Meta)
+-- Guarda quando o cliente aceitou (prova de que o cliente pediu os lembretes)
 create or replace function private.stamp_whatsapp_opt_in()
 returns trigger
 language plpgsql
