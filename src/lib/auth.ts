@@ -52,6 +52,7 @@ export const getShop = cache(async () => {
       remind_day_before: true,
       remind_2h: true,
       notify_new_products: true,
+      whatsapp_reminders: false,
       updated_at: "",
     }
   );

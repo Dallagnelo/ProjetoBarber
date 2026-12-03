@@ -23,7 +23,8 @@ export default function PerfilPage({ searchParams }: PageProps<"/perfil">) {
 
 async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParams">) {
   const params = await searchParams;
-  const { profile, email } = await requireUser("/perfil");
+  const { supabase, userId, profile, email } = await requireUser("/perfil");
+  const { data: wa } = await supabase.from("profiles").select("whatsapp_opt_in").eq("id", userId).maybeSingle();
   return (
     <main className="flex flex-1 flex-col gap-5 px-5 pb-4 pt-7 lg:pt-4">
       <h1 className="sr-only">Meu perfil</h1>
@@ -50,6 +51,18 @@ async function Content({ searchParams }: Pick<PageProps<"/perfil">, "searchParam
         <label className="flex flex-col gap-2">
           <span className="label">WhatsApp</span>
           <PhoneInput name="phone" defaultValue={profile.phone} />
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="whatsapp_opt_in"
+            defaultChecked={wa?.whatsapp_opt_in ?? false}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#FFC700]"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span>Quero receber lembretes do meu horário pelo WhatsApp</span>
+            <span className="text-xs text-muted">Só lembretes. Você pode desmarcar quando quiser.</span>
+          </span>
         </label>
         <SubmitButton className="btn-primary-sm self-start">Salvar</SubmitButton>
       </form>

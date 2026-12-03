@@ -12,6 +12,7 @@ export async function updateProfile(formData: FormData) {
     .update({
       full_name: String(formData.get("full_name") ?? "").trim().slice(0, 120),
       phone: normalizePhone(String(formData.get("phone") ?? "")),
+      whatsapp_opt_in: formData.get("whatsapp_opt_in") === "on",
     })
     .eq("id", userId);
   clearSavedScreens();

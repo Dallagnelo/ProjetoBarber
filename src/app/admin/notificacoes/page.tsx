@@ -139,6 +139,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/notificacoes">, 
               <Toggle name="remind_2h" on={shop.remind_2h} title="Lembrete 2 horas antes">
                 Avisa no dia, pouco antes do horário.
               </Toggle>
+              <Toggle name="whatsapp_reminders" on={shop.whatsapp_reminders} title="Lembretes também pelo WhatsApp">
+                Manda os lembretes acima no WhatsApp de quem aceitou receber no perfil.
+              </Toggle>
               <Toggle name="notify_new_products" on={shop.notify_new_products} title="Avisar produto novo">
                 Já vem marcado ao cadastrar um produto na vitrine.
               </Toggle>
