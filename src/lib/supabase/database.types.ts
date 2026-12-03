@@ -238,6 +238,8 @@ export type Database = {
           title: string;
           url: string | null;
           user_id: string;
+          wa_message_id: string | null;
+          wa_status: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -253,6 +255,8 @@ export type Database = {
           title: string;
           url?: string | null;
           user_id: string;
+          wa_message_id?: string | null;
+          wa_status?: string | null;
         };
         Update: {
           announcement_id?: string | null;
@@ -267,6 +271,8 @@ export type Database = {
           title?: string;
           url?: string | null;
           user_id?: string;
+          wa_message_id?: string | null;
+          wa_status?: string | null;
         };
         Relationships: [
           {
@@ -483,6 +489,8 @@ export type Database = {
           no_show_reset_at: string | null;
           phone: string | null;
           role: Database["public"]["Enums"]["user_role"];
+          whatsapp_opt_in: boolean;
+          whatsapp_opt_in_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -492,6 +500,8 @@ export type Database = {
           no_show_reset_at?: string | null;
           phone?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
+          whatsapp_opt_in?: boolean;
+          whatsapp_opt_in_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -500,6 +510,8 @@ export type Database = {
           no_show_reset_at?: string | null;
           phone?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
+          whatsapp_opt_in?: boolean;
+          whatsapp_opt_in_at?: string | null;
         };
         Relationships: [];
       };
@@ -649,6 +661,7 @@ export type Database = {
           remind_day_before: boolean;
           slot_interval_minutes: number;
           timezone: string;
+          whatsapp_reminders: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -665,6 +678,7 @@ export type Database = {
           remind_day_before?: boolean;
           slot_interval_minutes?: number;
           timezone?: string;
+          whatsapp_reminders?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -680,6 +694,7 @@ export type Database = {
           remind_day_before?: boolean;
           slot_interval_minutes?: number;
           timezone?: string;
+          whatsapp_reminders?: boolean;
           updated_at?: string;
         };
         Relationships: [];

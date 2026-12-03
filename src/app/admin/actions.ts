@@ -602,6 +602,7 @@ export async function saveNotificationSettings(formData: FormData) {
     .update({
       remind_day_before: formData.get("remind_day_before") === "on",
       remind_2h: formData.get("remind_2h") === "on",
+      whatsapp_reminders: formData.get("whatsapp_reminders") === "on",
       notify_new_products: formData.get("notify_new_products") === "on",
       updated_at: new Date().toISOString(),
     })
